@@ -17,5 +17,6 @@ export type GenerateWeddingRequest = {
 export type GenerateWeddingResponse = {
   success: boolean;
   imageBase64?: string;
+  imageMimeType?: string;
   error?: string;
 };

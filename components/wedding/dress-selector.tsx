@@ -71,8 +71,15 @@ export function DressSelector({
               )}
               type="button"
             >
-              <div className="aspect-[3/4] bg-neutral-100 flex items-center justify-center">
-                <span className="text-xs text-neutral-400">드레스 이미지</span>
+              <div className="aspect-[3/4] bg-neutral-100 relative overflow-hidden">
+                <img
+                  src={dress.imageUrl}
+                  alt={dress.name}
+                  className="w-full h-full object-cover"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).style.display = 'none';
+                  }}
+                />
               </div>
               <div className="p-2 bg-white">
                 <p className="text-xs font-medium text-neutral-900">{dress.name}</p>

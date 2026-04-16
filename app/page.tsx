@@ -16,6 +16,7 @@ export default function HomePage() {
   const [referenceImage, setReferenceImage] = useState<string | null>(null);
   const [userPrompt, setUserPrompt] = useState('');
   const [resultImage, setResultImage] = useState<string | null>(null);
+  const [resultMimeType, setResultMimeType] = useState<string>('image/png');
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,17 +43,12 @@ export default function HomePage() {
     setIsGenerating(true);
 
     try {
-      // Extract base64 from data URL
-      const faceBase64 = faceImage.split(',')[1];
-      const dressBase64 = uploadedDressImage ? uploadedDressImage.split(',')[1] : undefined;
-      const refBase64 = referenceImage ? referenceImage.split(',')[1] : undefined;
-
       const requestBody: GenerateWeddingRequest = {
-        faceImageBase64: faceBase64,
+        faceImageBase64: faceImage,
         dressMode,
         dressPresetId: dressMode === 'preset' ? selectedDressId || undefined : undefined,
-        dressImageBase64: dressBase64,
-        referenceImageBase64: refBase64,
+        dressImageBase64: uploadedDressImage ?? undefined,
+        referenceImageBase64: referenceImage ?? undefined,
         userPrompt: userPrompt || undefined,
       };
 
@@ -68,6 +64,7 @@ export default function HomePage() {
 
       if (data.success && data.imageBase64) {
         setResultImage(data.imageBase64);
+        setResultMimeType(data.imageMimeType || 'image/png');
       } else {
         setError(data.error || '이미지 생성에 실패했습니다.');
       }
@@ -147,7 +144,7 @@ export default function HomePage() {
           />
 
           {/* Result Panel */}
-          <ResultPanel imageBase64={resultImage} error={error} />
+          <ResultPanel imageBase64={resultImage} imageMimeType={resultMimeType} error={error} />
         </div>
       </div>
     </div>

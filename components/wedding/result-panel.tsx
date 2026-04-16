@@ -4,10 +4,11 @@ import { downloadBase64Image } from '@/lib/download';
 
 interface ResultPanelProps {
   imageBase64: string | null;
+  imageMimeType?: string;
   error: string | null;
 }
 
-export function ResultPanel({ imageBase64, error }: ResultPanelProps) {
+export function ResultPanel({ imageBase64, imageMimeType = 'image/png', error }: ResultPanelProps) {
   if (!imageBase64 && !error) return null;
 
   return (
@@ -24,7 +25,7 @@ export function ResultPanel({ imageBase64, error }: ResultPanelProps) {
         <div className="space-y-4">
           <div className="relative rounded-xl overflow-hidden border border-neutral-200">
             <img
-              src={`data:image/png;base64,${imageBase64}`}
+              src={`data:${imageMimeType};base64,${imageBase64}`}
               alt="Generated wedding photo"
               className="w-full h-auto"
             />
