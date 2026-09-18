@@ -53,3 +53,42 @@ export function buildWeddingPrompt(params: {
 
   return parts.join('\n\n');
 }
+
+export function buildPinPrompt(params: {
+  pins: { index: number; xPercent: number; yPercent: number; comment: string; hasImage: boolean }[];
+  userPrompt?: string;
+}) {
+  const parts = [
+    'You are a world-class retouching artist specializing in Korean wedding studio photography. ' +
+    'IMAGE 1 is the base photo to edit.',
+
+    'GENERAL RULE: Keep every part of IMAGE 1 exactly as-is — face, pose, outfit, background, lighting — ' +
+    'EXCEPT where one of the numbered instructions below explicitly requests a change. ' +
+    'Each instruction includes an approximate location in IMAGE 1 (as a percentage from the left and top edges) ' +
+    'to help you find the right spot, plus a description of the change to make there.',
+  ];
+
+  params.pins.forEach((pin) => {
+    let text =
+      `INSTRUCTION #${pin.index} (near ${Math.round(pin.xPercent)}% from left, ${Math.round(pin.yPercent)}% from top of IMAGE 1): ` +
+      `${pin.comment}.`;
+    if (pin.hasImage) {
+      text +=
+        ' A reference image for this instruction is attached (labeled accordingly below) — ' +
+        'match whatever it depicts as closely as possible (a face, an outfit, a style — infer which from the instruction text).';
+    }
+    parts.push(text);
+  });
+
+  if (params.userPrompt) {
+    parts.push(`ADDITIONAL OVERALL REQUEST: ${params.userPrompt}.`);
+  }
+
+  parts.push(
+    'FINAL CHECK: Apply only the changes requested by the numbered instructions above — nothing else. ' +
+    'Any area of IMAGE 1 not targeted by an instruction, especially facial identity, must remain recognizable and unchanged. ' +
+    'Output: photorealistic, high-resolution, DSLR-quality wedding portrait. No AI artifacts.'
+  );
+
+  return parts.join('\n\n');
+}

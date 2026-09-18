@@ -3,13 +3,14 @@
 interface PromptInputProps {
   value: string;
   onChange: (value: string) => void;
+  step?: string;
 }
 
-export function PromptInput({ value, onChange }: PromptInputProps) {
+export function PromptInput({ value, onChange, step = 'STEP 04' }: PromptInputProps) {
   return (
     <div className="rounded-sm border border-black/10 bg-white p-7 sm:p-8">
       <div className="mb-1 flex items-center gap-3">
-        <span className="font-display text-xs tracking-[0.2em] text-wine-700">STEP 04</span>
+        <span className="font-display text-xs tracking-[0.2em] text-wine-700">{step}</span>
         <h3 className="font-display text-lg font-semibold text-stone-900">
           원하는 연출
           <span className="ml-2 text-xs font-normal tracking-wide text-stone-400">선택</span>

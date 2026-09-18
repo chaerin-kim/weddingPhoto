@@ -6,15 +6,28 @@ import { DressSelector } from '@/components/wedding/dress-selector';
 import { PromptInput } from '@/components/wedding/prompt-input';
 import { GenerateButton } from '@/components/wedding/generate-button';
 import { ResultPanel } from '@/components/wedding/result-panel';
-import { GenerateWeddingRequest, GenerateWeddingResponse } from '@/types/wedding';
+import { PinAnnotator } from '@/components/wedding/pin-annotator';
+import {
+  AnnotationPin,
+  GeneratePinRequest,
+  GenerateWeddingRequest,
+  GenerateWeddingResponse,
+} from '@/types/wedding';
 
 export default function HomePage() {
+  const [uiMode, setUiMode] = useState<'simple' | 'pin'>('simple');
+
   const [faceImage, setFaceImage] = useState<string | null>(null);
   const [dressMode, setDressMode] = useState<'preset' | 'upload'>('preset');
   const [selectedDressId, setSelectedDressId] = useState<string | null>('dress-01');
   const [uploadedDressImage, setUploadedDressImage] = useState<string | null>(null);
   const [referenceImage, setReferenceImage] = useState<string | null>(null);
   const [userPrompt, setUserPrompt] = useState('');
+
+  const [pinBaseImage, setPinBaseImage] = useState<string | null>(null);
+  const [pins, setPins] = useState<AnnotationPin[]>([]);
+  const [pinUserPrompt, setPinUserPrompt] = useState('');
+
   const [resultImage, setResultImage] = useState<string | null>(null);
   const [resultMimeType, setResultMimeType] = useState<string>('image/png');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -78,6 +91,57 @@ export default function HomePage() {
 
   const canGenerate = faceImage && (dressMode === 'preset' ? selectedDressId : uploadedDressImage);
 
+  const handleGeneratePin = async () => {
+    setError(null);
+    setResultImage(null);
+
+    if (!pinBaseImage) {
+      setError('기준 이미지를 먼저 업로드해주세요.');
+      return;
+    }
+
+    const validPins = pins.filter((pin) => pin.comment.trim().length > 0);
+    if (validPins.length === 0) {
+      setError('최소 1개 이상의 코멘트 핀을 남겨주세요.');
+      return;
+    }
+
+    setIsGenerating(true);
+
+    try {
+      const requestBody: GeneratePinRequest = {
+        mode: 'pin',
+        baseImageBase64: pinBaseImage,
+        pins: validPins,
+        userPrompt: pinUserPrompt || undefined,
+      };
+
+      const response = await fetch('/api/generate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestBody),
+      });
+
+      const data: GenerateWeddingResponse = await response.json();
+
+      if (data.success && data.imageBase64) {
+        setResultImage(data.imageBase64);
+        setResultMimeType(data.imageMimeType || 'image/png');
+      } else {
+        setError(data.error || '이미지 생성에 실패했습니다.');
+      }
+    } catch (err) {
+      console.error('Generation error:', err);
+      setError('이미지 생성 중 오류가 발생했어요. 잠시 후 다시 시도해주세요.');
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const canGeneratePin = !!pinBaseImage && pins.some((pin) => pin.comment.trim().length > 0);
+
   return (
     <div className="min-h-screen bg-ivory">
       {/* Accent strip */}
@@ -109,58 +173,114 @@ export default function HomePage() {
       {/* Main Content */}
       <main className="px-4 py-16 sm:py-20">
         <div className="mx-auto max-w-2xl space-y-6">
-          {/* Face Upload */}
-          <UploadCard
-            step="STEP 01"
-            title="얼굴 사진 업로드"
-            description="본인의 얼굴 사진을 업로드하세요"
-            imagePreview={faceImage}
-            onImageChange={setFaceImage}
-            onImageRemove={() => setFaceImage(null)}
-            guidelines={[
-              '정면 또는 45도 각도 추천',
-              '얼굴이 너무 가려지지 않은 사진',
-              '셀카 왜곡이 심하지 않은 사진 권장',
-              '조명이 어둡거나 필터가 강한 사진은 피할 것',
-            ]}
-          />
+          {/* Mode Tabs */}
+          <div className="flex gap-2 rounded-sm border border-black/10 bg-white p-1.5">
+            <button
+              type="button"
+              onClick={() => setUiMode('simple')}
+              className={`flex-1 rounded-sm px-4 py-2.5 text-sm font-medium transition-colors ${
+                uiMode === 'simple' ? 'bg-black text-white' : 'text-stone-500 hover:text-black'
+              }`}
+            >
+              간단 모드
+            </button>
+            <button
+              type="button"
+              onClick={() => setUiMode('pin')}
+              className={`flex-1 rounded-sm px-4 py-2.5 text-sm font-medium transition-colors ${
+                uiMode === 'pin' ? 'bg-black text-white' : 'text-stone-500 hover:text-black'
+              }`}
+            >
+              핀 코멘트 모드
+            </button>
+          </div>
 
-          {/* Dress Selection */}
-          <DressSelector
-            mode={dressMode}
-            onModeChange={setDressMode}
-            selectedPresetId={selectedDressId}
-            onPresetSelect={setSelectedDressId}
-            uploadedImage={uploadedDressImage}
-            onUploadedImageChange={setUploadedDressImage}
-            onUploadedImageRemove={() => setUploadedDressImage(null)}
-          />
+          {uiMode === 'simple' ? (
+            <>
+              {/* Face Upload */}
+              <UploadCard
+                step="STEP 01"
+                title="얼굴 사진 업로드"
+                description="본인의 얼굴 사진을 업로드하세요"
+                imagePreview={faceImage}
+                onImageChange={setFaceImage}
+                onImageRemove={() => setFaceImage(null)}
+                guidelines={[
+                  '정면 또는 45도 각도 추천',
+                  '얼굴이 너무 가려지지 않은 사진',
+                  '셀카 왜곡이 심하지 않은 사진 권장',
+                  '조명이 어둡거나 필터가 강한 사진은 피할 것',
+                ]}
+              />
 
-          {/* Reference Image Upload */}
-          <UploadCard
-            step="STEP 03"
-            optional
-            title="참고 이미지"
-            description="원하는 웨딩 사진 스타일을 참고 이미지로 업로드하세요"
-            imagePreview={referenceImage}
-            onImageChange={setReferenceImage}
-            onImageRemove={() => setReferenceImage(null)}
-            guidelines={[
-              '참고 이미지는 스타일/구도/조명/분위기 참고용',
-              '웨딩 촬영 예시 이미지가 더 적합',
-              '너무 복잡한 군중 사진보다는 단순한 구도 권장',
-            ]}
-          />
+              {/* Dress Selection */}
+              <DressSelector
+                mode={dressMode}
+                onModeChange={setDressMode}
+                selectedPresetId={selectedDressId}
+                onPresetSelect={setSelectedDressId}
+                uploadedImage={uploadedDressImage}
+                onUploadedImageChange={setUploadedDressImage}
+                onUploadedImageRemove={() => setUploadedDressImage(null)}
+              />
 
-          {/* Prompt Input */}
-          <PromptInput value={userPrompt} onChange={setUserPrompt} />
+              {/* Reference Image Upload */}
+              <UploadCard
+                step="STEP 03"
+                optional
+                title="참고 이미지"
+                description="원하는 웨딩 사진 스타일을 참고 이미지로 업로드하세요"
+                imagePreview={referenceImage}
+                onImageChange={setReferenceImage}
+                onImageRemove={() => setReferenceImage(null)}
+                guidelines={[
+                  '참고 이미지는 스타일/구도/조명/분위기 참고용',
+                  '웨딩 촬영 예시 이미지가 더 적합',
+                  '너무 복잡한 군중 사진보다는 단순한 구도 권장',
+                ]}
+              />
 
-          {/* Generate Button */}
-          <GenerateButton
-            onClick={handleGenerate}
-            isLoading={isGenerating}
-            disabled={!canGenerate}
-          />
+              {/* Prompt Input */}
+              <PromptInput value={userPrompt} onChange={setUserPrompt} />
+
+              {/* Generate Button */}
+              <GenerateButton
+                onClick={handleGenerate}
+                isLoading={isGenerating}
+                disabled={!canGenerate}
+              />
+            </>
+          ) : (
+            <>
+              {/* Pin Comment Annotator */}
+              <div className="rounded-sm border border-black/10 bg-white p-7 sm:p-8">
+                <div className="mb-1 flex items-center gap-3">
+                  <span className="font-display text-xs tracking-[0.2em] text-wine-700">STEP 01</span>
+                  <h3 className="font-display text-lg font-semibold text-stone-900">기준 이미지에 코멘트 남기기</h3>
+                </div>
+                <p className="mb-5 text-sm text-stone-500">
+                  원하는 느낌의 사진을 올리고, 바꾸고 싶은 부분을 클릭해 코멘트와 참고 이미지를 남겨주세요
+                </p>
+                <PinAnnotator
+                  baseImage={pinBaseImage}
+                  onBaseImageChange={setPinBaseImage}
+                  onBaseImageRemove={() => setPinBaseImage(null)}
+                  pins={pins}
+                  onPinsChange={setPins}
+                />
+              </div>
+
+              {/* Prompt Input */}
+              <PromptInput value={pinUserPrompt} onChange={setPinUserPrompt} step="STEP 02" />
+
+              {/* Generate Button */}
+              <GenerateButton
+                onClick={handleGeneratePin}
+                isLoading={isGenerating}
+                disabled={!canGeneratePin}
+              />
+            </>
+          )}
 
           {/* Result Panel */}
           <ResultPanel imageBase64={resultImage} imageMimeType={resultMimeType} error={error} />

@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { geminiImageModel } from '@/lib/gemini';
-import { buildWeddingPrompt } from '@/lib/prompts';
+import { buildPinPrompt, buildWeddingPrompt } from '@/lib/prompts';
 import { DRESS_PRESETS } from '@/lib/constants';
-import { GenerateWeddingRequest, GenerateWeddingResponse } from '@/types/wedding';
+import { GenerateRequestBody, GenerateWeddingResponse } from '@/types/wedding';
 import fs from 'fs/promises';
 import path from 'path';
 
@@ -38,8 +38,22 @@ async function localImageToPart(url: string) {
 
 export async function POST(request: NextRequest) {
   try {
-    const body: GenerateWeddingRequest = await request.json();
+    const body: GenerateRequestBody = await request.json();
 
+    if (body.mode === 'pin') {
+      return await handlePinRequest(body);
+    }
+
+    return await handleSimpleRequest(body);
+  } catch (error: any) {
+    return errorResponse(error);
+  }
+}
+
+async function handleSimpleRequest(
+  body: Extract<GenerateRequestBody, { mode?: 'simple' }>
+) {
+  try {
     // Validation
     if (!body.faceImageBase64) {
       return NextResponse.json<GenerateWeddingResponse>(
@@ -141,22 +155,113 @@ export async function POST(request: NextRequest) {
       imageMimeType,
     });
   } catch (error: any) {
-    console.error('Generation error:', error);
+    return errorResponse(error);
+  }
+}
 
-    let errorMessage = '이미지 생성 중 오류가 발생했어요. 잠시 후 다시 시도해주세요.';
-
-    if (error?.status === 401 || error?.message?.includes('API_KEY_INVALID')) {
-      errorMessage = 'Google API 키가 유효하지 않습니다.';
-    } else if (error?.status === 429) {
-      const detail = error?.errorDetails?.[0]?.reason || error?.message || '';
-      errorMessage = `API 요청 한도 초과: ${detail || '잠시 후 다시 시도해주세요.'}`;
-    } else if (error?.message) {
-      errorMessage = `오류: ${error.message}`;
+async function handlePinRequest(body: Extract<GenerateRequestBody, { mode: 'pin' }>) {
+  try {
+    if (!body.baseImageBase64) {
+      return NextResponse.json<GenerateWeddingResponse>(
+        { success: false, error: '기준 이미지를 먼저 업로드해주세요.' },
+        { status: 400 }
+      );
     }
 
-    return NextResponse.json<GenerateWeddingResponse>(
-      { success: false, error: errorMessage },
-      { status: 500 }
-    );
+    if (!body.pins || body.pins.length === 0) {
+      return NextResponse.json<GenerateWeddingResponse>(
+        { success: false, error: '최소 1개 이상의 코멘트 핀을 남겨주세요.' },
+        { status: 400 }
+      );
+    }
+
+    const basePart = base64ToPart(body.baseImageBase64);
+    if (!basePart) {
+      return NextResponse.json<GenerateWeddingResponse>(
+        { success: false, error: '기준 이미지를 읽을 수 없습니다.' },
+        { status: 400 }
+      );
+    }
+
+    const promptParts: any[] = [
+      'IMAGE 1 (BASE PHOTO TO EDIT):',
+      basePart,
+    ];
+
+    const pinMeta: { index: number; xPercent: number; yPercent: number; comment: string; hasImage: boolean }[] = [];
+    let imageCounter = 2;
+
+    for (const [i, pin] of body.pins.entries()) {
+      const index = i + 1;
+      let hasImage = false;
+
+      if (pin.referenceImageBase64) {
+        const refPart = base64ToPart(pin.referenceImageBase64);
+        if (refPart) {
+          promptParts.push(`IMAGE ${imageCounter} (REFERENCE FOR INSTRUCTION #${index}):`);
+          promptParts.push(refPart);
+          imageCounter += 1;
+          hasImage = true;
+        }
+      }
+
+      pinMeta.push({
+        index,
+        xPercent: pin.xPercent,
+        yPercent: pin.yPercent,
+        comment: pin.comment,
+        hasImage,
+      });
+    }
+
+    const finalPrompt = buildPinPrompt({ pins: pinMeta, userPrompt: body.userPrompt });
+    promptParts.push(finalPrompt);
+
+    console.log('Gemini pin-mode generation triggered...');
+
+    const result = await geminiImageModel.generateContent(promptParts);
+    const response = await result.response;
+
+    const candidate = response.candidates?.[0];
+    const imagePart = candidate?.content?.parts?.find((p) => p.inlineData);
+
+    const imageBase64 = imagePart?.inlineData?.data;
+    const imageMimeType = imagePart?.inlineData?.mimeType || 'image/png';
+
+    if (!imageBase64) {
+      console.error('Gemini response missing image data:', JSON.stringify(response, null, 2));
+      return NextResponse.json<GenerateWeddingResponse>(
+        { success: false, error: '이미지 생성에 실패했습니다. (Gemini 응답 오류)' },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json<GenerateWeddingResponse>({
+      success: true,
+      imageBase64,
+      imageMimeType,
+    });
+  } catch (error: any) {
+    return errorResponse(error);
   }
+}
+
+function errorResponse(error: any) {
+  console.error('Generation error:', error);
+
+  let errorMessage = '이미지 생성 중 오류가 발생했어요. 잠시 후 다시 시도해주세요.';
+
+  if (error?.status === 401 || error?.message?.includes('API_KEY_INVALID')) {
+    errorMessage = 'Google API 키가 유효하지 않습니다.';
+  } else if (error?.status === 429) {
+    const detail = error?.errorDetails?.[0]?.reason || error?.message || '';
+    errorMessage = `API 요청 한도 초과: ${detail || '잠시 후 다시 시도해주세요.'}`;
+  } else if (error?.message) {
+    errorMessage = `오류: ${error.message}`;
+  }
+
+  return NextResponse.json<GenerateWeddingResponse>(
+    { success: false, error: errorMessage },
+    { status: 500 }
+  );
 }
