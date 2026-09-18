@@ -79,22 +79,39 @@ export default function HomePage() {
   const canGenerate = faceImage && (dressMode === 'preset' ? selectedDressId : uploadedDressImage);
 
   return (
-    <div className="min-h-screen py-12 px-4">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold text-neutral-900 mb-3">
-            AI Wedding Photo Maker
+    <div className="min-h-screen bg-ivory">
+      {/* Accent strip */}
+      <div className="h-1.5 w-full bg-wine-700" />
+
+      {/* Header — full-bleed black band */}
+      <header className="bg-black px-4 py-20 text-center sm:py-24">
+        <div className="mx-auto max-w-2xl">
+          <p className="mb-4 font-display text-xs font-medium uppercase tracking-[0.4em] text-wine-400">
+            AI Wedding Studio
+          </p>
+          <h1 className="mb-5 font-display text-4xl font-semibold leading-tight text-ivory sm:text-5xl">
+            우리 둘만의
+            <br />
+            웨딩 화보
           </h1>
-          <p className="text-neutral-600 text-lg">
-            드레스, 배경, 분위기를 선택하고 나만의 웨딩 화보를 빠르게 만들어보세요.
+          <div className="mb-5 flex items-center justify-center gap-3">
+            <span className="h-px w-12 bg-white/15" />
+            <HeartIcon className="h-3.5 w-3.5 text-wine-500" />
+            <span className="h-px w-12 bg-white/15" />
+          </div>
+          <p className="text-base leading-relaxed text-white/50">
+            사진 한 장이면 충분해요.
+            <br className="sm:hidden" /> 드레스와 분위기를 골라 두 분만의 화보를 미리 만나보세요.
           </p>
         </div>
+      </header>
 
-        {/* Main Content */}
-        <div className="space-y-6">
+      {/* Main Content */}
+      <main className="px-4 py-16 sm:py-20">
+        <div className="mx-auto max-w-2xl space-y-6">
           {/* Face Upload */}
           <UploadCard
+            step="STEP 01"
             title="얼굴 사진 업로드"
             description="본인의 얼굴 사진을 업로드하세요"
             imagePreview={faceImage}
@@ -121,7 +138,9 @@ export default function HomePage() {
 
           {/* Reference Image Upload */}
           <UploadCard
-            title="참고 이미지 (선택)"
+            step="STEP 03"
+            optional
+            title="참고 이미지"
             description="원하는 웨딩 사진 스타일을 참고 이미지로 업로드하세요"
             imagePreview={referenceImage}
             onImageChange={setReferenceImage}
@@ -146,7 +165,27 @@ export default function HomePage() {
           {/* Result Panel */}
           <ResultPanel imageBase64={resultImage} imageMimeType={resultMimeType} error={error} />
         </div>
-      </div>
+      </main>
+
+      {/* Footer — full-bleed black band */}
+      <footer className="bg-black px-4 py-10 text-center">
+        <p className="font-display text-xs uppercase tracking-[0.3em] text-white/40">
+          업로드된 사진은 화보 생성에만 사용됩니다
+        </p>
+      </footer>
     </div>
+  );
+}
+
+function HeartIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className={className}
+    >
+      <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z" />
+    </svg>
   );
 }

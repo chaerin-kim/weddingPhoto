@@ -11,6 +11,9 @@ interface UploadCardProps {
   onImageRemove: () => void;
   accept?: string;
   guidelines?: string[];
+  step?: string;
+  optional?: boolean;
+  bare?: boolean;
 }
 
 export function UploadCard({
@@ -21,6 +24,9 @@ export function UploadCard({
   onImageRemove,
   accept = 'image/*',
   guidelines,
+  step,
+  optional,
+  bare,
 }: UploadCardProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -40,31 +46,39 @@ export function UploadCard({
     }
   };
 
-  return (
-    <div className="bg-white rounded-2xl border border-neutral-200 p-6 shadow-sm">
-      <h3 className="text-lg font-semibold text-neutral-900 mb-2">{title}</h3>
-      <p className="text-sm text-neutral-600 mb-4">{description}</p>
-
-      {guidelines && (
-        <div className="mb-4 p-3 bg-neutral-50 rounded-lg">
-          <p className="text-xs font-medium text-neutral-700 mb-2">업로드 가이드</p>
-          <ul className="text-xs text-neutral-600 space-y-1">
-            {guidelines.map((guide, idx) => (
-              <li key={idx}>• {guide}</li>
-            ))}
-          </ul>
+  const body = (
+    <>
+      {title && (
+        <div className="mb-1 flex items-center gap-3">
+          {step && (
+            <span className="font-display text-xs tracking-[0.2em] text-wine-700">
+              {step}
+            </span>
+          )}
+          <h3 className="font-display text-lg font-semibold text-stone-900">
+            {title}
+            {optional && (
+              <span className="ml-2 text-xs font-normal tracking-wide text-stone-400">
+                선택
+              </span>
+            )}
+          </h3>
         </div>
       )}
+      {description && <p className="mb-5 text-sm text-stone-500">{description}</p>}
 
       <div className="space-y-4">
         {imagePreview ? (
-          <FilePreview imageUrl={imagePreview} onRemove={onImageRemove} alt={title} />
+          <FilePreview imageUrl={imagePreview} onRemove={onImageRemove} alt={title || '업로드 이미지'} />
         ) : (
           <button
             onClick={() => inputRef.current?.click()}
-            className="w-full py-8 border-2 border-dashed border-neutral-300 rounded-xl hover:border-neutral-400 hover:bg-neutral-50 transition-colors text-neutral-600 text-sm font-medium"
+            className="group w-full rounded-sm border border-wine-200 bg-wine-50/30 py-10 text-sm font-medium uppercase tracking-wide text-stone-500 transition-colors hover:border-black hover:bg-transparent"
             type="button"
           >
+            <span className="mb-2 block">
+              <UploadIcon className="mx-auto h-6 w-6 text-wine-500 transition-transform group-hover:-translate-y-0.5" />
+            </span>
             클릭하여 이미지 업로드
           </button>
         )}
@@ -77,6 +91,44 @@ export function UploadCard({
           className="hidden"
         />
       </div>
+
+      {guidelines && (
+        <ul className="mt-4 space-y-1.5 text-xs leading-relaxed text-stone-400">
+          {guidelines.map((guide, idx) => (
+            <li key={idx} className="flex gap-2">
+              <span className="text-wine-400">·</span>
+              {guide}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+
+  if (bare) return <div>{body}</div>;
+
+  return (
+    <div className="rounded-sm border border-black/10 bg-white p-7 sm:p-8">
+      {body}
     </div>
+  );
+}
+
+function UploadIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="17 8 12 3 7 8" />
+      <line x1="12" x2="12" y1="3" y2="15" />
+    </svg>
   );
 }

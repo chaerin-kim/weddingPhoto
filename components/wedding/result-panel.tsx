@@ -12,39 +12,41 @@ export function ResultPanel({ imageBase64, imageMimeType = 'image/png', error }:
   if (!imageBase64 && !error) return null;
 
   return (
-    <div className="bg-white rounded-2xl border border-neutral-200 p-6 shadow-sm">
-      <h3 className="text-lg font-semibold text-neutral-900 mb-4">생성 결과</h3>
+    <div className="rounded-sm border border-black/10 bg-white p-7 sm:p-8">
+      <h3 className="mb-5 text-center font-display text-xl font-semibold text-stone-900">
+        완성된 웨딩 화보
+      </h3>
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">
+        <div className="rounded-sm border border-wine-200 bg-wine-50 p-4 text-sm text-wine-700">
           {error}
         </div>
       )}
 
       {imageBase64 && (
-        <div className="space-y-4">
-          <div className="relative rounded-xl overflow-hidden border border-neutral-200">
+        <div className="space-y-5">
+          <div className="overflow-hidden rounded-sm border-8 border-black">
             <img
               src={`data:${imageMimeType};base64,${imageBase64}`}
               alt="Generated wedding photo"
-              className="w-full h-auto"
+              className="h-auto w-full"
             />
           </div>
 
           <div className="flex gap-3">
             <button
               onClick={() => downloadBase64Image(imageBase64)}
-              className="flex-1 py-3 bg-neutral-900 text-white rounded-xl font-medium hover:bg-neutral-800 transition-colors"
+              className="flex-1 rounded-sm bg-black py-3 text-sm font-medium uppercase tracking-wide text-white transition-colors hover:bg-wine-800"
               type="button"
             >
               다운로드
             </button>
             <button
               onClick={() => window.location.reload()}
-              className="flex-1 py-3 border-2 border-neutral-900 text-neutral-900 rounded-xl font-medium hover:bg-neutral-50 transition-colors"
+              className="flex-1 rounded-sm border border-black py-3 text-sm font-medium uppercase tracking-wide text-black transition-colors hover:bg-black hover:text-white"
               type="button"
             >
-              다시 생성
+              다시 만들기
             </button>
           </div>
         </div>

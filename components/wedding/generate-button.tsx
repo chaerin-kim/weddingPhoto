@@ -11,16 +11,16 @@ export function GenerateButton({ onClick, isLoading, disabled }: GenerateButtonP
     <button
       onClick={onClick}
       disabled={isLoading || disabled}
-      className="w-full py-4 bg-neutral-900 text-white rounded-xl font-semibold text-lg hover:bg-neutral-800 disabled:bg-neutral-300 disabled:cursor-not-allowed transition-colors"
+      className="w-full rounded-sm bg-black py-4 text-sm font-semibold uppercase tracking-[0.25em] text-white transition-colors hover:bg-wine-800 disabled:bg-stone-300 disabled:cursor-not-allowed"
       type="button"
     >
       {isLoading ? (
         <span className="flex items-center justify-center gap-2">
           <LoadingSpinner />
-          생성 중...
+          웨딩 화보를 만들고 있어요...
         </span>
       ) : (
-        '웨딩 포토 생성하기'
+        '웨딩 화보 만들기'
       )}
     </button>
   );
@@ -29,7 +29,7 @@ export function GenerateButton({ onClick, isLoading, disabled }: GenerateButtonP
 function LoadingSpinner() {
   return (
     <svg
-      className="animate-spin h-5 w-5"
+      className="h-5 w-5 animate-spin"
       xmlns="http://www.w3.org/2000/svg"
       fill="none"
       viewBox="0 0 24 24"

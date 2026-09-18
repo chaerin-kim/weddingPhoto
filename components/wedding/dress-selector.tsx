@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { DRESS_PRESETS } from '@/lib/constants';
 import { UploadCard } from './upload-card';
 import { cn } from '@/lib/utils';
@@ -25,30 +24,36 @@ export function DressSelector({
   onUploadedImageRemove,
 }: DressSelectorProps) {
   return (
-    <div className="bg-white rounded-2xl border border-neutral-200 p-6 shadow-sm">
-      <h3 className="text-lg font-semibold text-neutral-900 mb-4">드레스 선택</h3>
+    <div className="rounded-sm border border-black/10 bg-white p-7 sm:p-8">
+      <div className="mb-1 flex items-center gap-3">
+        <span className="font-display text-xs tracking-[0.2em] text-wine-700">STEP 02</span>
+        <h3 className="font-display text-lg font-semibold text-stone-900">드레스 선택</h3>
+      </div>
+      <p className="mb-5 text-sm text-stone-500">
+        마음에 드는 드레스를 고르거나 직접 업로드하세요
+      </p>
 
       {/* Tabs */}
-      <div className="flex gap-2 mb-6 border-b border-neutral-200">
+      <div className="mb-6 flex gap-6 border-b border-black/10">
         <button
           onClick={() => onModeChange('preset')}
           className={cn(
-            'px-4 py-2 text-sm font-medium transition-colors border-b-2',
+            '-mb-px border-b-2 pb-2 text-sm font-medium uppercase tracking-wide transition-colors',
             mode === 'preset'
-              ? 'border-neutral-900 text-neutral-900'
-              : 'border-transparent text-neutral-500 hover:text-neutral-700'
+              ? 'border-black text-black'
+              : 'border-transparent text-stone-400 hover:text-stone-600'
           )}
           type="button"
         >
-          추천 드레스 선택
+          추천 드레스
         </button>
         <button
           onClick={() => onModeChange('upload')}
           className={cn(
-            'px-4 py-2 text-sm font-medium transition-colors border-b-2',
+            '-mb-px border-b-2 pb-2 text-sm font-medium uppercase tracking-wide transition-colors',
             mode === 'upload'
-              ? 'border-neutral-900 text-neutral-900'
-              : 'border-transparent text-neutral-500 hover:text-neutral-700'
+              ? 'border-black text-black'
+              : 'border-transparent text-stone-400 hover:text-stone-600'
           )}
           type="button"
         >
@@ -58,34 +63,34 @@ export function DressSelector({
 
       {/* Content */}
       {mode === 'preset' ? (
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-3 gap-3 sm:gap-4">
           {DRESS_PRESETS.map((dress) => (
             <button
               key={dress.id}
               onClick={() => onPresetSelect(dress.id)}
               className={cn(
-                'relative rounded-xl overflow-hidden border-2 transition-all hover:scale-105',
+                'group relative overflow-hidden rounded-sm border transition-all',
                 selectedPresetId === dress.id
-                  ? 'border-neutral-900 ring-2 ring-neutral-900 ring-offset-2'
-                  : 'border-neutral-200 hover:border-neutral-300'
+                  ? 'border-black ring-1 ring-black ring-offset-2 ring-offset-white'
+                  : 'border-black/10 hover:border-wine-400'
               )}
               type="button"
             >
-              <div className="aspect-[3/4] bg-neutral-100 relative overflow-hidden">
+              <div className="relative aspect-[3/4] overflow-hidden bg-wine-50">
                 <img
                   src={dress.imageUrl}
                   alt={dress.name}
-                  className="w-full h-full object-cover"
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   onError={(e) => {
                     (e.target as HTMLImageElement).style.display = 'none';
                   }}
                 />
               </div>
-              <div className="p-2 bg-white">
-                <p className="text-xs font-medium text-neutral-900">{dress.name}</p>
+              <div className="bg-white p-2.5">
+                <p className="truncate text-xs font-medium text-stone-700">{dress.name}</p>
               </div>
               {selectedPresetId === dress.id && (
-                <div className="absolute top-2 right-2 bg-neutral-900 text-white rounded-full w-6 h-6 flex items-center justify-center">
+                <div className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-black text-white shadow">
                   <CheckIcon />
                 </div>
               )}
@@ -93,20 +98,19 @@ export function DressSelector({
           ))}
         </div>
       ) : (
-        <div>
-          <UploadCard
-            title=""
-            description="원하는 드레스 이미지를 업로드하세요"
-            imagePreview={uploadedImage}
-            onImageChange={onUploadedImageChange}
-            onImageRemove={onUploadedImageRemove}
-            guidelines={[
-              '정면에 가깝고 배경이 복잡하지 않은 드레스 사진 권장',
-              '드레스가 잘 보이는 사진이 유리',
-              '저화질 이미지는 지양',
-            ]}
-          />
-        </div>
+        <UploadCard
+          bare
+          title=""
+          description="원하는 드레스 이미지를 업로드하세요"
+          imagePreview={uploadedImage}
+          onImageChange={onUploadedImageChange}
+          onImageRemove={onUploadedImageRemove}
+          guidelines={[
+            '정면에 가깝고 배경이 복잡하지 않은 드레스 사진 권장',
+            '드레스가 잘 보이는 사진이 유리',
+            '저화질 이미지는 지양',
+          ]}
+        />
       )}
     </div>
   );
@@ -116,8 +120,8 @@ function CheckIcon() {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      width="16"
-      height="16"
+      width="14"
+      height="14"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
