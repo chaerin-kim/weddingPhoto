@@ -6,9 +6,10 @@ interface ResultPanelProps {
   imageBase64: string | null;
   imageMimeType?: string;
   error: string | null;
+  onContinueEdit?: () => void;
 }
 
-export function ResultPanel({ imageBase64, imageMimeType = 'image/png', error }: ResultPanelProps) {
+export function ResultPanel({ imageBase64, imageMimeType = 'image/png', error, onContinueEdit }: ResultPanelProps) {
   if (!imageBase64 && !error) return null;
 
   return (
@@ -32,6 +33,16 @@ export function ResultPanel({ imageBase64, imageMimeType = 'image/png', error }:
               className="h-auto w-full"
             />
           </div>
+
+          {onContinueEdit && (
+            <button
+              onClick={onContinueEdit}
+              className="w-full rounded-sm bg-wine-700 py-3 text-sm font-medium uppercase tracking-wide text-white transition-colors hover:bg-wine-800"
+              type="button"
+            >
+              이 결과로 계속 수정하기
+            </button>
+          )}
 
           <div className="flex gap-3">
             <button

@@ -38,7 +38,7 @@ const BLEND_OPTIONS: { id: BlendMode; label: string; description: string }[] = [
 ];
 
 export default function HomePage() {
-  const [uiMode, setUiMode] = useState<'simple' | 'pin'>('simple');
+  const [uiMode, setUiMode] = useState<'simple' | 'pin'>('pin');
 
   const [faceImage, setFaceImage] = useState<string | null>(null);
   const [dressMode, setDressMode] = useState<'preset' | 'upload'>('preset');
@@ -199,6 +199,16 @@ export default function HomePage() {
 
   const canGeneratePin = !!pinBaseImage && pins.some((pin) => pin.comment.trim().length > 0);
 
+  const handleContinueEdit = () => {
+    if (!resultImage) return;
+    setPinBaseImage(`data:${resultMimeType};base64,${resultImage}`);
+    setPins([]);
+    setPinUserPrompt('');
+    setResultImage(null);
+    setError(null);
+    document.getElementById('pin-annotator')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
     <div className="min-h-screen bg-ivory">
       {/* Accent strip */}
@@ -234,21 +244,21 @@ export default function HomePage() {
           <div className="flex gap-2 rounded-sm border border-black/10 bg-white p-1.5">
             <button
               type="button"
-              onClick={() => setUiMode('simple')}
-              className={`flex-1 rounded-sm px-4 py-2.5 text-sm font-medium transition-colors ${
-                uiMode === 'simple' ? 'bg-black text-white' : 'text-stone-500 hover:text-black'
-              }`}
-            >
-              간단 모드
-            </button>
-            <button
-              type="button"
               onClick={() => setUiMode('pin')}
               className={`flex-1 rounded-sm px-4 py-2.5 text-sm font-medium transition-colors ${
                 uiMode === 'pin' ? 'bg-black text-white' : 'text-stone-500 hover:text-black'
               }`}
             >
               핀 코멘트 모드
+            </button>
+            <button
+              type="button"
+              onClick={() => setUiMode('simple')}
+              className={`flex-1 rounded-sm px-4 py-2.5 text-sm font-medium transition-colors ${
+                uiMode === 'simple' ? 'bg-black text-white' : 'text-stone-500 hover:text-black'
+              }`}
+            >
+              간단 모드
             </button>
           </div>
 
@@ -310,7 +320,7 @@ export default function HomePage() {
           ) : (
             <>
               {/* Pin Comment Annotator */}
-              <div className="rounded-sm border border-black/10 bg-white p-7 sm:p-8">
+              <div id="pin-annotator" className="scroll-mt-6 rounded-sm border border-black/10 bg-white p-7 sm:p-8">
                 <div className="mb-1 flex items-center gap-3">
                   <span className="font-display text-xs tracking-[0.2em] text-wine-700">STEP 01</span>
                   <h3 className="font-display text-lg font-semibold text-stone-900">기준 이미지에 코멘트 남기기</h3>
@@ -363,7 +373,12 @@ export default function HomePage() {
           )}
 
           {/* Result Panel */}
-          <ResultPanel imageBase64={resultImage} imageMimeType={resultMimeType} error={error} />
+          <ResultPanel
+            imageBase64={resultImage}
+            imageMimeType={resultMimeType}
+            error={error}
+            onContinueEdit={uiMode === 'pin' ? handleContinueEdit : undefined}
+          />
         </div>
       </main>
 
