@@ -7,12 +7,35 @@ import { PromptInput } from '@/components/wedding/prompt-input';
 import { GenerateButton } from '@/components/wedding/generate-button';
 import { ResultPanel } from '@/components/wedding/result-panel';
 import { PinAnnotator } from '@/components/wedding/pin-annotator';
+import { compositeWithMasks, maskToBlackWhiteDataUrl } from '@/lib/composite';
 import {
   AnnotationPin,
+  BlendMode,
   GeneratePinRequest,
   GenerateWeddingRequest,
   GenerateWeddingResponse,
 } from '@/types/wedding';
+
+const BLEND_OPTIONS: { id: BlendMode; label: string; description: string }[] = [
+  {
+    id: 'natural',
+    label: '자연스럽게',
+    description:
+      '선택 밖 영역은 원본을 쓰되, 새로 바뀐 영역의 조명과 색감에 맞춰 톤을 보정하고 경계를 부드럽게 섞어요. 배경 변경처럼 분위기가 바뀌는 수정에 추천해요.',
+  },
+  {
+    id: 'strict',
+    label: '엄격하게',
+    description:
+      '선택 밖 영역을 원본 그대로 고정해요. 옷 색이나 소품처럼 일부만 바꾸고 나머지는 절대 건드리고 싶지 않을 때 좋아요.',
+  },
+  {
+    id: 'none',
+    label: 'AI 결과 그대로',
+    description:
+      '합성하지 않고 AI가 만든 결과를 그대로 보여줘요. 가장 자연스럽게 어울리지만 선택 밖 영역도 조금 달라질 수 있어요.',
+  },
+];
 
 export default function HomePage() {
   const [uiMode, setUiMode] = useState<'simple' | 'pin'>('simple');
@@ -27,6 +50,7 @@ export default function HomePage() {
   const [pinBaseImage, setPinBaseImage] = useState<string | null>(null);
   const [pins, setPins] = useState<AnnotationPin[]>([]);
   const [pinUserPrompt, setPinUserPrompt] = useState('');
+  const [blendMode, setBlendMode] = useState<BlendMode>('natural');
 
   const [resultImage, setResultImage] = useState<string | null>(null);
   const [resultMimeType, setResultMimeType] = useState<string>('image/png');
@@ -109,11 +133,19 @@ export default function HomePage() {
     setIsGenerating(true);
 
     try {
+      const payloadPins: AnnotationPin[] = await Promise.all(
+        validPins.map(async ({ maskDataUrl, ...pin }) => ({
+          ...pin,
+          maskImageBase64: maskDataUrl ? await maskToBlackWhiteDataUrl(maskDataUrl) : undefined,
+        }))
+      );
+
       const requestBody: GeneratePinRequest = {
         mode: 'pin',
         baseImageBase64: pinBaseImage,
-        pins: validPins,
+        pins: payloadPins,
         userPrompt: pinUserPrompt || undefined,
+        blendMode,
       };
 
       const response = await fetch('/api/generate', {
@@ -127,8 +159,33 @@ export default function HomePage() {
       const data: GenerateWeddingResponse = await response.json();
 
       if (data.success && data.imageBase64) {
-        setResultImage(data.imageBase64);
-        setResultMimeType(data.imageMimeType || 'image/png');
+        let finalBase64 = data.imageBase64;
+        let finalMime = data.imageMimeType || 'image/png';
+
+        // Only when every instruction is region-bound and there is no global request can we
+        // safely restore everything outside the painted regions from the original.
+        const canComposite =
+          blendMode !== 'none' && !pinUserPrompt.trim() && validPins.every((pin) => pin.maskDataUrl);
+        if (canComposite) {
+          try {
+            const natural = blendMode === 'natural';
+            const composed = await compositeWithMasks(
+              pinBaseImage,
+              `data:${finalMime};base64,${finalBase64}`,
+              validPins.map((pin) => pin.maskDataUrl as string),
+              { harmonize: natural, feather: natural ? 0.009 : 0.004 }
+            );
+            if (composed) {
+              finalBase64 = composed;
+              finalMime = 'image/png';
+            }
+          } catch (compositeError) {
+            console.error('Composite error:', compositeError);
+          }
+        }
+
+        setResultImage(finalBase64);
+        setResultMimeType(finalMime);
       } else {
         setError(data.error || '이미지 생성에 실패했습니다.');
       }
@@ -268,6 +325,29 @@ export default function HomePage() {
                   pins={pins}
                   onPinsChange={setPins}
                 />
+
+                {pins.some((pin) => pin.maskDataUrl) && (
+                  <div className="mt-6 border-t border-black/10 pt-5">
+                    <p className="mb-2 text-sm font-medium text-stone-700">합성 방식</p>
+                    <div className="flex rounded-sm border border-black/10 bg-white p-1">
+                      {BLEND_OPTIONS.map((option) => (
+                        <button
+                          key={option.id}
+                          type="button"
+                          onClick={() => setBlendMode(option.id)}
+                          className={`flex-1 rounded-sm px-2 py-2 text-xs font-medium transition-colors ${
+                            blendMode === option.id ? 'bg-black text-white' : 'text-stone-500 hover:text-black'
+                          }`}
+                        >
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed text-stone-400">
+                      {BLEND_OPTIONS.find((option) => option.id === blendMode)?.description}
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* Prompt Input */}

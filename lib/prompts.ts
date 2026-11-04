@@ -55,23 +55,49 @@ export function buildWeddingPrompt(params: {
 }
 
 export function buildPinPrompt(params: {
-  pins: { index: number; xPercent: number; yPercent: number; comment: string; hasImage: boolean }[];
+  pins: {
+    index: number;
+    xPercent: number;
+    yPercent: number;
+    comment: string;
+    hasImage: boolean;
+    hasMask: boolean;
+  }[];
   userPrompt?: string;
+  blendMode?: 'strict' | 'natural' | 'none';
 }) {
+  const strict = params.blendMode === 'strict';
+
   const parts = [
     'You are a world-class retouching artist specializing in Korean wedding studio photography. ' +
     'IMAGE 1 is the base photo to edit.',
 
-    'GENERAL RULE: Keep every part of IMAGE 1 exactly as-is — face, pose, outfit, background, lighting — ' +
-    'EXCEPT where one of the numbered instructions below explicitly requests a change. ' +
-    'Each instruction includes an approximate location in IMAGE 1 (as a percentage from the left and top edges) ' +
-    'to help you find the right spot, plus a description of the change to make there.',
+    strict
+      ? 'GENERAL RULE: Keep every part of IMAGE 1 exactly as-is — face, pose, outfit, background, lighting — ' +
+        'EXCEPT where one of the numbered instructions below explicitly requests a change. '
+      : 'GENERAL RULE: Keep the faces, identities, poses, body shapes and clothing designs of IMAGE 1 unchanged — ' +
+        'EXCEPT where one of the numbered instructions below explicitly requests a change. ' +
+        'You may subtly adjust lighting, color grade, shadows and reflections on the untouched areas so that the whole image reads as one natural photograph. ',
+
+    'Each instruction says where to apply it — either a mask image (white = the region to edit, black = must stay unchanged) ' +
+    'or an approximate location in IMAGE 1 (percentage from the left and top edges) — plus the change to make there.',
+
+    'REALISM [IMPORTANT]: The result must look like a single real photograph taken in one shot, not a composite. ' +
+    'Match the lighting direction, softness, color temperature, contrast, exposure, grain and perspective of the scene; ' +
+    'add physically plausible cast shadows, ambient light spill and reflections where new elements meet existing ones ' +
+    '(for example a new background must light the people and the floor consistently); blend edges seamlessly around hair, hands and clothing. ' +
+    'Never leave a cut-out, sticker or pasted look.',
   ];
 
   params.pins.forEach((pin) => {
-    let text =
-      `INSTRUCTION #${pin.index} (near ${Math.round(pin.xPercent)}% from left, ${Math.round(pin.yPercent)}% from top of IMAGE 1): ` +
-      `${pin.comment}.`;
+    let text = pin.hasMask
+      ? `INSTRUCTION #${pin.index} — REGION: the white area of the image labeled "MASK FOR INSTRUCTION #${pin.index}" ` +
+        (strict
+          ? '(same framing as IMAGE 1). Edit ONLY inside that white region; everything outside it must stay identical to IMAGE 1. '
+          : '(same framing as IMAGE 1). Make the change inside that white region; outside it keep the content the same, only adapting light and color for realism. ') +
+        `Change to make: ${pin.comment}.`
+      : `INSTRUCTION #${pin.index} (near ${Math.round(pin.xPercent)}% from left, ${Math.round(pin.yPercent)}% from top of IMAGE 1): ` +
+        `${pin.comment}.`;
     if (pin.hasImage) {
       text +=
         ' A reference image for this instruction is attached (labeled accordingly below) — ' +
@@ -87,6 +113,7 @@ export function buildPinPrompt(params: {
   parts.push(
     'FINAL CHECK: Apply only the changes requested by the numbered instructions above — nothing else. ' +
     'Any area of IMAGE 1 not targeted by an instruction, especially facial identity, must remain recognizable and unchanged. ' +
+    'Then verify the whole image looks like one coherent photograph with consistent light. ' +
     'Output: photorealistic, high-resolution, DSLR-quality wedding portrait. No AI artifacts.'
   );
 

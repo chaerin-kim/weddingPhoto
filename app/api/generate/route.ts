@@ -188,12 +188,32 @@ async function handlePinRequest(body: Extract<GenerateRequestBody, { mode: 'pin'
       basePart,
     ];
 
-    const pinMeta: { index: number; xPercent: number; yPercent: number; comment: string; hasImage: boolean }[] = [];
+    const pinMeta: {
+      index: number;
+      xPercent: number;
+      yPercent: number;
+      comment: string;
+      hasImage: boolean;
+      hasMask: boolean;
+    }[] = [];
     let imageCounter = 2;
 
     for (const [i, pin] of body.pins.entries()) {
       const index = i + 1;
       let hasImage = false;
+      let hasMask = false;
+
+      if (pin.maskImageBase64) {
+        const maskPart = base64ToPart(pin.maskImageBase64);
+        if (maskPart) {
+          promptParts.push(
+            `IMAGE ${imageCounter} (MASK FOR INSTRUCTION #${index} — white = region to edit, black = must stay unchanged):`
+          );
+          promptParts.push(maskPart);
+          imageCounter += 1;
+          hasMask = true;
+        }
+      }
 
       if (pin.referenceImageBase64) {
         const refPart = base64ToPart(pin.referenceImageBase64);
@@ -211,10 +231,15 @@ async function handlePinRequest(body: Extract<GenerateRequestBody, { mode: 'pin'
         yPercent: pin.yPercent,
         comment: pin.comment,
         hasImage,
+        hasMask,
       });
     }
 
-    const finalPrompt = buildPinPrompt({ pins: pinMeta, userPrompt: body.userPrompt });
+    const finalPrompt = buildPinPrompt({
+      pins: pinMeta,
+      userPrompt: body.userPrompt,
+      blendMode: body.blendMode ?? 'natural',
+    });
     promptParts.push(finalPrompt);
 
     console.log('Gemini pin-mode generation triggered...');
