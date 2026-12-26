@@ -14,7 +14,18 @@ export class OpenAIImageError extends Error {
   }
 }
 
-function outputSize(aspectRatio: StudioAspectRatio) {
+function outputSize(aspectRatio?: StudioAspectRatio, sourceSize?: { width: number; height: number }) {
+  if (sourceSize && Number.isSafeInteger(sourceSize.width) && Number.isSafeInteger(sourceSize.height)) {
+    const { width, height } = sourceSize;
+    const ratio = width / height;
+    if (width > 0 && height > 0 && ratio >= 1 / 3 && ratio <= 3) {
+      const scale = 1024 / Math.min(width, height);
+      const snap = (length: number) => 16 * Math.round(length * scale / 16);
+      return `${snap(width)}x${snap(height)}`;
+    }
+  }
+
+  if (!aspectRatio) return 'auto';
   const [width, height] = aspectRatio.split(':').map(Number);
   const unit = 16 * Math.round(1024 / Math.min(width, height) / 16);
   return `${width * unit}x${height * unit}`;
@@ -32,7 +43,8 @@ function requestError(status: number, code?: string) {
 export async function generateOpenAIImage(
   images: ImageReference[],
   prompt: string,
-  aspectRatio: StudioAspectRatio,
+  aspectRatio?: StudioAspectRatio,
+  sourceSize?: { width: number; height: number },
 ) {
   const key = process.env.OPENAI_API_KEY?.trim();
   if (!key) throw new OpenAIImageError(503, '.env.local에 OPENAI_API_KEY를 설정해주세요.');
@@ -47,7 +59,7 @@ export async function generateOpenAIImage(
       model: 'gpt-image-2.6-sunburst',
       images: images.map(({ data, mime_type }) => ({ image_url: `data:${mime_type};base64,${data}` })),
       prompt,
-      size: outputSize(aspectRatio),
+      size: outputSize(aspectRatio, sourceSize),
       quality: 'high',
       output_format: 'jpeg',
       store: false,

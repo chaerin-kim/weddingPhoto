@@ -5,7 +5,7 @@ import { buildPinPrompt, buildWeddingPrompt } from '@/lib/prompts';
 import { DRESS_PRESETS } from '@/lib/constants';
 import { MAKEUP_STYLES, PORTRAIT_EXPRESSIONS, PORTRAIT_PROMPT_LIMIT, PORTRAIT_RATIOS, RETOUCH_LEVELS } from '@/lib/portrait';
 import { WEDDING_SAMPLES } from '@/lib/wedding-samples';
-import { GeneratePortraitRequest, GenerateRequestBody, GenerateWeddingResponse, StudioAspectRatio } from '@/types/wedding';
+import { GeneratePinRequest, GeneratePortraitRequest, GenerateRequestBody, GenerateWeddingResponse, StudioAspectRatio } from '@/types/wedding';
 import fs from 'fs/promises';
 import path from 'path';
 
@@ -40,12 +40,38 @@ async function localImageToPart(url: string): Promise<ImageInput | null> {
   }
 }
 
-async function generateResponse(parts: Array<string | ImageInput>, aspectRatio?: StudioAspectRatio) {
-  const result = await generateGeminiImage(
-    parts.map((part) => typeof part === 'string' ? { type: 'text', text: part } : part),
-    aspectRatio,
-  );
+async function generateResponse(
+  parts: Array<string | ImageInput>,
+  aspectRatio?: StudioAspectRatio,
+  sourceSize?: GeneratePinRequest['baseImageSize'],
+) {
+  const provider = process.env.IMAGE_PROVIDER || process.env.PORTRAIT_IMAGE_PROVIDER ||
+    (process.env.OPENAI_API_KEY?.trim() ? 'openai' : 'gemini');
 
+  if (provider === 'gemini') {
+    const result = await generateGeminiImage(
+      parts.map((part) => typeof part === 'string' ? { type: 'text', text: part } : part),
+      aspectRatio,
+    );
+    return NextResponse.json<GenerateWeddingResponse>({ success: true, ...result });
+  }
+
+  if (provider !== 'openai') {
+    return NextResponse.json<GenerateWeddingResponse>(
+      { success: false, error: 'IMAGE_PROVIDER는 openai 또는 gemini로 설정해주세요.' },
+      { status: 503 },
+    );
+  }
+
+  const images = parts.filter((part) => typeof part !== 'string');
+  if (images.some(({ mime_type }) => !['image/jpeg', 'image/png', 'image/webp'].includes(mime_type))) {
+    return NextResponse.json<GenerateWeddingResponse>(
+      { success: false, error: '기준 사진과 참고 사진을 JPG, PNG 또는 WebP로 올려주세요.' },
+      { status: 400 },
+    );
+  }
+  const prompt = parts.filter((part) => typeof part === 'string').join('\n\n');
+  const result = await generateOpenAIImage(images, prompt, aspectRatio, sourceSize);
   return NextResponse.json<GenerateWeddingResponse>({ success: true, ...result });
 }
 
@@ -137,19 +163,7 @@ async function handlePortraitRequest(body: GeneratePortraitRequest) {
       : 'Return one photorealistic image with changes confined to the requested facial expression, gaze, makeup and skin retouch.',
   );
 
-  const provider = process.env.PORTRAIT_IMAGE_PROVIDER || (process.env.OPENAI_API_KEY?.trim() ? 'openai' : 'gemini');
-  if (provider === 'gemini') return generateResponse(parts, body.aspectRatio);
-  if (provider !== 'openai') {
-    return NextResponse.json<GenerateWeddingResponse>(
-      { success: false, error: 'PORTRAIT_IMAGE_PROVIDER는 openai 또는 gemini로 설정해주세요.' },
-      { status: 503 },
-    );
-  }
-
-  const images = parts.filter((part) => typeof part !== 'string');
-  const prompt = parts.filter((part) => typeof part === 'string').join('\n\n');
-  const result = await generateOpenAIImage(images, prompt, body.aspectRatio);
-  return NextResponse.json<GenerateWeddingResponse>({ success: true, ...result });
+  return generateResponse(parts, body.aspectRatio);
 }
 
 async function handleSimpleRequest(
@@ -164,7 +178,6 @@ async function handleSimpleRequest(
       );
     }
 
-    // Build Gemini parts
     const promptParts: Array<string | ImageInput> = [];
 
     // 1. Face image — presented as the photo to EDIT, not just a reference
@@ -230,7 +243,7 @@ async function handleSimpleRequest(
 
     promptParts.push(finalPrompt);
 
-    return await generateResponse(promptParts);
+    return await generateResponse(promptParts, '2:3');
   } catch (error) {
     return errorResponse(error);
   }
@@ -245,9 +258,11 @@ async function handlePinRequest(body: Extract<GenerateRequestBody, { mode: 'pin'
       );
     }
 
-    if (!body.pins || body.pins.length === 0) {
+    const pins = Array.isArray(body.pins) ? body.pins : [];
+    const userPrompt = typeof body.userPrompt === 'string' ? body.userPrompt.trim() : '';
+    if (pins.length === 0 && !userPrompt) {
       return NextResponse.json<GenerateWeddingResponse>(
-        { success: false, error: '최소 1개 이상의 코멘트 핀을 남겨주세요.' },
+        { success: false, error: '코멘트 핀을 추가하거나 전체 사진에 적용할 요청을 입력해주세요.' },
         { status: 400 }
       );
     }
@@ -275,7 +290,7 @@ async function handlePinRequest(body: Extract<GenerateRequestBody, { mode: 'pin'
     }[] = [];
     let imageCounter = 2;
 
-    for (const [i, pin] of body.pins.entries()) {
+    for (const [i, pin] of pins.entries()) {
       const index = i + 1;
       let hasImage = false;
       let hasMask = false;
@@ -314,12 +329,12 @@ async function handlePinRequest(body: Extract<GenerateRequestBody, { mode: 'pin'
 
     const finalPrompt = buildPinPrompt({
       pins: pinMeta,
-      userPrompt: body.userPrompt,
+      userPrompt,
       blendMode: body.blendMode ?? 'natural',
     });
     promptParts.push(finalPrompt);
 
-    return await generateResponse(promptParts);
+    return await generateResponse(promptParts, undefined, body.baseImageSize);
   } catch (error) {
     return errorResponse(error);
   }

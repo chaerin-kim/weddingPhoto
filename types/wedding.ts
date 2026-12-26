@@ -33,6 +33,7 @@ export type BlendMode = 'strict' | 'natural' | 'none';
 export type GeneratePinRequest = {
   mode: 'pin';
   baseImageBase64: string;
+  baseImageSize?: { width: number; height: number };
   pins: AnnotationPin[];
   userPrompt?: string;
   blendMode?: BlendMode;

@@ -67,6 +67,9 @@ export function buildPinPrompt(params: {
   blendMode?: 'strict' | 'natural' | 'none';
 }) {
   const strict = params.blendMode === 'strict';
+  const requestedScope = params.userPrompt
+    ? 'except where a numbered instruction or the overall request explicitly asks for a change.'
+    : 'except where a numbered instruction explicitly asks for a change.';
 
   const parts = [
     'You are a world-class retouching artist specializing in Korean wedding studio photography. ' +
@@ -74,9 +77,9 @@ export function buildPinPrompt(params: {
 
     strict
       ? 'GENERAL RULE: Keep every part of IMAGE 1 exactly as-is — face, pose, outfit, background, lighting — ' +
-        'EXCEPT where one of the numbered instructions below explicitly requests a change. '
+        requestedScope
       : 'GENERAL RULE: Keep the faces, identities, poses, body shapes and clothing designs of IMAGE 1 unchanged — ' +
-        'EXCEPT where one of the numbered instructions below explicitly requests a change. ' +
+        requestedScope + ' ' +
         'You may subtly adjust lighting, color grade, shadows and reflections on the untouched areas so that the whole image reads as one natural photograph. ',
 
     'Each instruction says where to apply it — either a mask image (white = the region to edit, black = must stay unchanged) ' +
@@ -93,8 +96,8 @@ export function buildPinPrompt(params: {
     let text = pin.hasMask
       ? `INSTRUCTION #${pin.index} — REGION: the white area of the image labeled "MASK FOR INSTRUCTION #${pin.index}" ` +
         (strict
-          ? '(same framing as IMAGE 1). Edit ONLY inside that white region; everything outside it must stay identical to IMAGE 1. '
-          : '(same framing as IMAGE 1). Make the change inside that white region; outside it keep the content the same, only adapting light and color for realism. ') +
+          ? '(same framing as IMAGE 1). Apply this numbered change only inside that white region. Preserve everything outside it unless a separate instruction expressly targets it. '
+          : '(same framing as IMAGE 1). Apply this numbered change inside that white region. Elsewhere keep content unchanged unless separately requested, adapting light and color only for realism. ') +
         `Change to make: ${pin.comment}.`
       : `INSTRUCTION #${pin.index} (near ${Math.round(pin.xPercent)}% from left, ${Math.round(pin.yPercent)}% from top of IMAGE 1): ` +
         `${pin.comment}.`;
@@ -111,8 +114,8 @@ export function buildPinPrompt(params: {
   }
 
   parts.push(
-    'FINAL CHECK: Apply only the changes requested by the numbered instructions above — nothing else. ' +
-    'Any area of IMAGE 1 not targeted by an instruction, especially facial identity, must remain recognizable and unchanged. ' +
+    'FINAL CHECK: Apply the numbered edits and any explicit overall request. ' +
+    'Preserve any area of IMAGE 1 that the requests do not target. Keep facial identity recognizable. ' +
     'Then verify the whole image looks like one coherent photograph with consistent light. ' +
     'Output: photorealistic, high-resolution, DSLR-quality wedding portrait. No AI artifacts.'
   );

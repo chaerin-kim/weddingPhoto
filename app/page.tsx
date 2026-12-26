@@ -10,7 +10,7 @@ import { PinAnnotator } from '@/components/wedding/pin-annotator';
 import { DemoEditor } from '@/components/wedding/demo-editor';
 import { PortraitStudio } from '@/components/wedding/portrait-studio';
 import { useEditHistory } from '@/lib/use-edit-history';
-import { compositeWithMasks, maskToBlackWhiteDataUrl } from '@/lib/composite';
+import { compositeWithMasks, loadImage, maskToBlackWhiteDataUrl } from '@/lib/composite';
 import {
   AnnotationPin,
   BlendMode,
@@ -126,26 +126,29 @@ export default function HomePage() {
     }
 
     const validPins = pins.filter((pin) => pin.comment.trim().length > 0);
-    if (validPins.length === 0) {
-      setError('최소 1개 이상의 코멘트 핀을 남겨주세요.');
+    const overallRequest = pinUserPrompt.trim();
+    if (validPins.length === 0 && !overallRequest) {
+      setError('코멘트 핀을 추가하거나 전체 사진에 적용할 요청을 입력해주세요.');
       return;
     }
 
     setIsGenerating(true);
 
     try {
-      const payloadPins: AnnotationPin[] = await Promise.all(
-        validPins.map(async ({ maskDataUrl, ...pin }) => ({
+      const [base, payloadPins] = await Promise.all([
+        loadImage(pinBaseImage),
+        Promise.all(validPins.map(async ({ maskDataUrl, ...pin }) => ({
           ...pin,
           maskImageBase64: maskDataUrl ? await maskToBlackWhiteDataUrl(maskDataUrl) : undefined,
-        }))
-      );
+        }))),
+      ]);
 
       const requestBody: GeneratePinRequest = {
         mode: 'pin',
         baseImageBase64: pinBaseImage,
+        baseImageSize: { width: base.naturalWidth, height: base.naturalHeight },
         pins: payloadPins,
-        userPrompt: pinUserPrompt || undefined,
+        userPrompt: overallRequest || undefined,
         blendMode,
       };
 
@@ -166,7 +169,7 @@ export default function HomePage() {
         // Only when every instruction is region-bound and there is no global request can we
         // safely restore everything outside the painted regions from the original.
         const canComposite =
-          blendMode !== 'none' && !pinUserPrompt.trim() && validPins.every((pin) => pin.maskDataUrl);
+          blendMode !== 'none' && !overallRequest && validPins.every((pin) => pin.maskDataUrl);
         if (canComposite) {
           try {
             const natural = blendMode === 'natural';
@@ -198,7 +201,7 @@ export default function HomePage() {
     }
   };
 
-  const canGeneratePin = !!pinBaseImage && pins.some((pin) => pin.comment.trim().length > 0);
+  const canGeneratePin = !!pinBaseImage && (Boolean(pinUserPrompt.trim()) || pins.some((pin) => pin.comment.trim().length > 0));
 
   const handleContinueEdit = () => {
     const result = history.selected;
@@ -367,7 +370,7 @@ export default function HomePage() {
                   <h3 className="font-display text-lg font-semibold text-stone-900">기준 이미지에 코멘트 남기기</h3>
                 </div>
                 <p className="mb-5 text-sm text-stone-500">
-                  원하는 느낌의 사진을 올리고, 바꾸고 싶은 부분을 클릭해 코멘트와 참고 이미지를 남겨주세요
+                  특정 위치를 바꾸려면 핀이나 영역을 표시하세요. 배경 같은 전체 변경은 아래 요청란만 써도 돼요.
                 </p>
                 <PinAnnotator
                   baseImage={pinBaseImage}

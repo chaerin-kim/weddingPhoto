@@ -23,21 +23,19 @@ npm install
 
 ### 2. 환경 변수 설정
 
-`.env.example`을 복사해 `.env.local`을 만들고 Google AI Studio에서 발급한 Gemini API 키를 추가하세요:
+`.env.example`을 복사해 `.env.local`을 만들고 OpenAI에서 발급한 API 키를 추가하세요.
 
 ```bash
 cp .env.example .env.local
 ```
 
 ```env
-GEMINI_API_KEY=your_gemini_api_key_here
+OPENAI_API_KEY=your_openai_api_key_here
 ```
 
-기존 `GOOGLE_API_KEY` 이름도 지원합니다. 실제 키는 프로젝트 루트의 `.env.local`에 저장하세요.
-
-화보 스튜디오와 사진 보정에서 GPT Image 2.6 Sunburst를 사용하려면 `OPENAI_API_KEY`를 추가하세요.
-같은 옵션을 Gemini와 비교할 때는 `PORTRAIT_IMAGE_PROVIDER=gemini`로 설정한 뒤 개발 서버를 재시작하세요.
-간단 모드와 핀 코멘트 모드는 Gemini 키를 사용합니다.
+모든 생성 모드에서 GPT Image 2.6 Sunburst를 사용합니다. Gemini를 사용하려면
+`GEMINI_API_KEY` 또는 `GOOGLE_API_KEY`와 `IMAGE_PROVIDER=gemini`를 설정하고 개발 서버를 재시작하세요.
+기존 `PORTRAIT_IMAGE_PROVIDER`도 호환됩니다. 실제 키는 프로젝트 루트의 `.env.local`에 저장하세요.
 
 ### 3. 개발 서버 실행
 
