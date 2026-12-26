@@ -1,7 +1,8 @@
 'use client';
 
 import Image from 'next/image';
-import { WEDDING_SAMPLES } from '@/lib/wedding-samples';
+import { useId, useRef } from 'react';
+import { WEDDING_PORTFOLIOS, WEDDING_SAMPLES } from '@/lib/wedding-samples';
 import { UploadCard } from './upload-card';
 
 interface WeddingSamplePickerProps {
@@ -17,6 +18,16 @@ export function WeddingSamplePicker({
   mode, onModeChange, selectedId, onSelect, uploadedImage, onUpload,
 }: WeddingSamplePickerProps) {
   const selected = WEDDING_SAMPLES.find(({ id }) => id === selectedId);
+  const gallery = useRef<HTMLDivElement>(null);
+  const galleryId = useId();
+
+  function moveGallery(direction: -1 | 1) {
+    const strip = gallery.current;
+    if (!strip) return;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    strip.scrollBy({ left: direction * strip.clientWidth * 0.8, behavior: reducedMotion ? 'auto' : 'smooth' });
+  }
+
   return (
     <section className="space-y-3" aria-labelledby="wedding-sample-heading">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -43,45 +54,58 @@ export function WeddingSamplePicker({
 
       {mode === 'gallery' ? (
         <>
-          <p className="text-sm text-stone-600">따라 하고 싶은 구도와 조명의 샘플을 골라주세요.</p>
-          <div role="group" aria-label="추천 웨딩 사진" className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm text-stone-700">AI 스타일 컷 {WEDDING_SAMPLES.length}장 중 한 장을 골라주세요.</p>
+            <div className="flex shrink-0 gap-1.5">
+              <button type="button" aria-controls={galleryId} aria-label="이전 샘플 보기" onClick={() => moveGallery(-1)} className="grid h-9 w-9 place-items-center rounded-full border border-stone-200 text-stone-800 hover:border-wine-300 hover:bg-wine-50 focus-visible:outline-wine-700">←</button>
+              <button type="button" aria-controls={galleryId} aria-label="다음 샘플 보기" onClick={() => moveGallery(1)} className="grid h-9 w-9 place-items-center rounded-full border border-stone-200 text-stone-800 hover:border-wine-300 hover:bg-wine-50 focus-visible:outline-wine-700">→</button>
+            </div>
+          </div>
+          <div ref={gallery} id={galleryId} role="radiogroup" aria-label="웨딩 샘플 한 장 선택" className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain p-1 pb-3 [scrollbar-width:thin]">
             {WEDDING_SAMPLES.map((sample) => {
               const active = sample.id === selectedId;
               return (
-                <button
+                <label
                   key={sample.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onSelect(sample.id)}
-                  className={`group min-w-0 overflow-hidden rounded-xl border text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine-700 ${
-                    active ? 'border-wine-700 bg-wine-50 ring-1 ring-wine-700' : 'border-stone-200 bg-white hover:border-wine-400'
+                  className={`relative w-[46%] min-w-[116px] shrink-0 snap-start cursor-pointer overflow-hidden rounded-xl border text-left focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-wine-700 sm:w-[30%] ${
+                    active ? 'border-wine-700 bg-wine-50 ring-1 ring-wine-700' : 'border-stone-200 bg-white hover:border-wine-300'
                   }`}
                 >
-                  <div className="relative h-32 bg-stone-100 sm:h-36">
-                    <Image src={sample.imageUrl} alt="" fill sizes="(min-width: 640px) 144px, 45vw" className="object-contain" />
-                    {active && <span aria-hidden="true" className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-wine-700 text-xs font-bold text-white">✓</span>}
+                  <input type="radio" name={`sample-${galleryId}`} value={sample.id} checked={active} onChange={() => onSelect(sample.id)} className="sr-only" />
+                  <div className="relative aspect-[4/5] bg-stone-100">
+                    <Image src={sample.imageUrl} alt="" fill sizes="(min-width: 640px) 180px, 45vw" className="object-cover object-[50%_38%]" />
+                    {active && <span aria-hidden="true" className="absolute right-2 top-2 rounded-full bg-wine-700 px-2 py-1 text-xs font-semibold text-white shadow-sm">✓ 선택</span>}
                   </div>
-                  <div className="space-y-0.5 px-2.5 py-2">
+                  <div className="space-y-0.5 px-3 py-2.5">
                     <span className="block text-sm font-semibold leading-snug text-stone-900">{sample.label}</span>
                     <span className="block text-xs leading-snug text-stone-600">{sample.description}</span>
                   </div>
-                </button>
+                </label>
               );
             })}
           </div>
           {selected && (
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 text-xs text-stone-600">
-              <a href={selected.sourceUrl} target="_blank" rel="noreferrer" className="break-words font-medium text-wine-800 underline underline-offset-2">
-                {selected.photographer} / Pexels ↗
-              </a>
-              <details key={selected.id} className="min-w-0 open:w-full">
-                <summary className="cursor-pointer font-medium text-stone-700">선택한 사진 크게 보기</summary>
-                <div className="relative mt-2 h-64 overflow-hidden rounded-lg bg-stone-100 sm:h-80">
-                  <Image src={selected.imageUrl} alt={selected.label} fill sizes="(min-width: 640px) 600px, 95vw" className="object-contain" />
-                </div>
-              </details>
-            </div>
+            <details className="rounded-lg border border-wine-100 bg-wine-50/50 px-3 py-2.5 text-sm text-stone-700">
+              <summary className="cursor-pointer"><strong className="font-semibold text-wine-800">{selected.label}</strong> 선택됨 · 크게 보기</summary>
+              <div className="relative mt-2 h-72 overflow-hidden rounded-lg bg-stone-100 sm:h-96">
+                <Image src={selected.imageUrl} alt={selected.label} fill sizes="(min-width: 640px) 600px, 95vw" className="object-contain" />
+              </div>
+            </details>
           )}
+          <details className="border-t border-stone-200 pt-3 text-sm text-stone-600">
+            <summary className="cursor-pointer font-medium text-stone-800">실제 웨딩 스튜디오 포트폴리오</summary>
+            <p className="mt-2 text-xs leading-relaxed">스튜디오별 원본 화보를 새 탭에서 볼 수 있어요.</p>
+            <ul className="mt-2 grid gap-1.5 sm:grid-cols-3">
+              {WEDDING_PORTFOLIOS.map(({ studio, url, description }) => (
+                <li key={studio}>
+                  <a href={url} target="_blank" rel="noreferrer" className="block rounded-lg border border-stone-200 px-3 py-2 hover:border-wine-300 focus-visible:outline-wine-700">
+                    <span className="block font-medium text-wine-800">{studio} <span aria-hidden="true">↗</span></span>
+                    <span className="text-xs">{description}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
         </>
       ) : (
         <UploadCard

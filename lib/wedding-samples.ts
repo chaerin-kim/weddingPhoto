@@ -1,34 +1,14 @@
 export const WEDDING_SAMPLES = [
-  {
-    id: 'classic-studio',
-    label: '클래식 스튜디오',
-    description: '밝은 배경 · 전신',
-    imageUrl: '/wedding-samples/classic-studio.jpg',
-    photographer: 'Trần Long',
-    sourceUrl: 'https://www.pexels.com/photo/bride-against-white-background-13378230/',
-  },
-  {
-    id: 'window-light',
-    label: '창가의 자연광',
-    description: '실내 · 앉은 자세',
-    imageUrl: '/wedding-samples/window-light.jpg',
-    photographer: 'Jay Ar Denila',
-    sourceUrl: 'https://www.pexels.com/photo/bride-sitting-alone-by-the-window-16646371/',
-  },
-  {
-    id: 'sunlit-garden',
-    label: '햇살 아래 정원',
-    description: '야외 · 부케',
-    imageUrl: '/wedding-samples/sunlit-garden.jpg',
-    photographer: 'Jake Fosmire',
-    sourceUrl: 'https://www.pexels.com/photo/elegant-bride-with-bridal-bouquet-in-sunlit-garden-36862786/',
-  },
-  {
-    id: 'veil-portrait',
-    label: '베일 클로즈업',
-    description: '얼굴 중심 · 베일',
-    imageUrl: '/wedding-samples/veil-portrait.jpg',
-    photographer: 'Thuận Oanh',
-    sourceUrl: 'https://www.pexels.com/photo/close-up-shot-of-a-beautiful-woman-in-white-wedding-veil-13632878/',
-  },
+  { id: 'white-cyclorama', label: '화이트 스튜디오', description: '미니멀 전신 화보', imageUrl: '/wedding-editorial/white-cyclorama.jpg' },
+  { id: 'direct-flash', label: '플래시 스냅', description: '디지털카메라 · 직광', imageUrl: '/wedding-editorial/direct-flash.jpg' },
+  { id: 'window-silk', label: '윈도 라이트', description: '자연광 · 실크 드레스', imageUrl: '/wedding-editorial/window-silk.jpg' },
+  { id: 'monochrome-portrait', label: '모노크롬', description: '흑백 · 인물 중심', imageUrl: '/wedding-editorial/monochrome-portrait.jpg' },
+  { id: 'city-elopement', label: '시티 브라이덜', description: '도심 스냅 · 움직임', imageUrl: '/wedding-editorial/city-elopement.jpg' },
+  { id: 'garden-film', label: '가든 필름', description: '야외 자연광 · 부케', imageUrl: '/wedding-editorial/garden-film.jpg' },
+] as const;
+
+export const WEDDING_PORTFOLIOS = [
+  { studio: '어뮤즈하우스', description: '인물 중심 · 자연광', url: 'https://weddinglab.imweb.me/amusehaus' },
+  { studio: '스튜디오 고유', description: '도시적인 인물 화보', url: 'https://www.directwedding.co.kr/studio/storage-goyou' },
+  { studio: '아뜰리에가든', description: '정원 · 흑백 · 스튜디오', url: 'https://ateliergardenstudio.com/gallery' },
 ] as const;
