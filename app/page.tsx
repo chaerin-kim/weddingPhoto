@@ -9,8 +9,6 @@ import { ResultPanel } from '@/components/wedding/result-panel';
 import { PinAnnotator } from '@/components/wedding/pin-annotator';
 import { DemoEditor } from '@/components/wedding/demo-editor';
 import { PortraitStudio } from '@/components/wedding/portrait-studio';
-import Image from 'next/image';
-import { DEMO_PHOTO } from '@/lib/demo';
 import { useEditHistory } from '@/lib/use-edit-history';
 import { compositeWithMasks, maskToBlackWhiteDataUrl } from '@/lib/composite';
 import {
@@ -225,9 +223,9 @@ export default function HomePage() {
             AI Wedding Studio
           </p>
           <h1 className="mb-5 font-display text-4xl font-semibold leading-tight text-ivory sm:text-5xl">
-            우리 둘만의
+            촬영 없이 만드는
             <br />
-            웨딩 화보
+            나만의 웨딩 화보
           </h1>
           <div className="mb-5 flex items-center justify-center gap-3">
             <span className="h-px w-12 bg-white/15" />
@@ -235,8 +233,8 @@ export default function HomePage() {
             <span className="h-px w-12 bg-white/15" />
           </div>
           <p className="text-base leading-relaxed text-white/50">
-            사진 한 장이면 충분해요.
-            <br className="sm:hidden" /> 드레스와 분위기를 골라 두 분만의 화보를 미리 만나보세요.
+            원하는 웨딩 샘플과 본인 사진으로 화보를 만들고,
+            <br className="sm:hidden" /> 메이크업과 보정 스타일을 골라보세요.
           </p>
         </div>
       </header>
@@ -244,26 +242,6 @@ export default function HomePage() {
       {/* Main Content */}
       <main className="px-4 py-8 sm:py-12">
         <div className="mx-auto max-w-2xl space-y-6">
-          {uiMode !== 'demo' && (
-            <section className="flex items-center gap-4 overflow-hidden rounded-2xl border border-wine-200/70 bg-gradient-to-br from-white to-wine-50 p-3 shadow-card sm:gap-6 sm:p-4">
-              <Image src={DEMO_PHOTO} alt="" width={80} height={105} className="h-24 w-16 shrink-0 rounded-lg object-cover object-[50%_25%] sm:h-28 sm:w-20" />
-              <div className="min-w-0 flex-1">
-                <h2 className="font-display text-lg font-semibold text-stone-900">샘플 사진으로 먼저 체험하기</h2>
-                <p className="mt-1 text-sm text-stone-600">사진 업로드나 API 키 없이 편집을 시작해보세요.</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setHasOpenedDemo(true);
-                    setUiMode('demo');
-                    requestAnimationFrame(() => document.getElementById('demo-heading')?.focus());
-                  }}
-                  className="mt-3 rounded-lg bg-wine-700 px-4 py-2 text-sm font-semibold text-white hover:bg-wine-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine-700"
-                >
-                  데모 열기 <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-            </section>
-          )}
           {/* Mode Tabs */}
           <div role="group" aria-label="편집 모드" className="grid grid-cols-2 gap-1.5 rounded-xl border border-black/10 bg-white p-1.5 sm:flex">
             <button
@@ -294,16 +272,17 @@ export default function HomePage() {
             >
               간단 모드
             </button>
-            {hasOpenedDemo && (
-              <button
-                type="button"
-                onClick={() => setUiMode('demo')}
-                aria-pressed={uiMode === 'demo'}
-                className={`flex-1 rounded-sm px-3 py-2.5 text-sm font-medium ${uiMode === 'demo' ? 'bg-wine-700 text-white' : 'text-stone-600 hover:text-black'}`}
-              >
-                샘플 데모
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                setHasOpenedDemo(true);
+                setUiMode('demo');
+              }}
+              aria-pressed={uiMode === 'demo'}
+              className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-medium ${uiMode === 'demo' ? 'bg-wine-700 text-white' : 'text-stone-600 hover:bg-stone-50 hover:text-black'}`}
+            >
+              색조 연습
+            </button>
           </div>
 
           {hasOpenedDemo && <div hidden={uiMode !== 'demo'}><DemoEditor /></div>}

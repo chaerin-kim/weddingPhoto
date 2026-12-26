@@ -427,7 +427,7 @@ export function PinAnnotator({
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex rounded-sm border border-black/10 bg-white p-1">
-              {TOOLS.map((t) => (
+              {TOOLS.filter((option) => !demo || option.id !== 'pin').map((t) => (
                 <button
                   key={t.id}
                   type="button"
@@ -635,7 +635,7 @@ export function PinAnnotator({
 
       {baseImage && (
         <p className="text-xs leading-relaxed text-stone-400">
-          {demo && tool === 'pin' ? '사진을 클릭하면 핀 주변에 색조를 적용할 수 있어요.' : HINTS[tool]}
+          {HINTS[tool]}
           {tool !== 'pin' &&
             ' 이어서 선택하면 같은 영역에 추가되고, Alt 키를 누른 채 선택하면 빼기예요. 다른 영역은 "+ 새 영역"으로 시작하세요.'}
         </p>

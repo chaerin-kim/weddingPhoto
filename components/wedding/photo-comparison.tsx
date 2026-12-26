@@ -43,9 +43,11 @@ export function PhotoComparison({ before, after, sourceLabel }: PhotoComparisonP
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={before} alt={`${beforeLabel} 사진`} draggable={false} className="h-full w-full object-contain" />
           </div>
-          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white shadow-[0_0_5px_#0006]" style={{ left: `${position}%` }}>
-            <span className="absolute left-1/2 top-1/2 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-stone-200 bg-white text-wine-800 shadow-md">↔</span>
-          </div>
+          {position > 0 && position < 100 && (
+            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white shadow-[0_0_5px_#0006]" style={{ left: `${position}%` }}>
+              <span className="absolute left-1/2 top-1/2 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-stone-200 bg-white text-wine-800 shadow-md">↔</span>
+            </div>
+          )}
         </div>
       </div>
       <div className="flex items-center gap-3">

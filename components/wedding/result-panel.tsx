@@ -22,7 +22,7 @@ export function ResultPanel({ history, error, onContinueEdit, isGenerating, demo
   return (
     <section className="space-y-5 rounded-2xl border border-stone-200 bg-white p-5 shadow-card sm:p-8">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-display text-2xl font-semibold text-stone-900">{demo ? '샘플 편집 결과' : '웨딩 화보 결과'}</h2>
+        <h2 className="font-display text-2xl font-semibold text-stone-900">{demo ? '색조 연습 결과' : '웨딩 화보 결과'}</h2>
         {selected && <p aria-live="polite" className="text-sm font-medium text-wine-700">버전 {selected.id}</p>}
       </div>
 
