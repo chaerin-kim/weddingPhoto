@@ -4,6 +4,8 @@ import { useState } from 'react';
 
 export interface PhotoResult {
   source: string;
+  sourceLabel?: string;
+  identityReference?: string;
   base64: string;
   mimeType: string;
 }

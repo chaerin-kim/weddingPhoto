@@ -30,7 +30,14 @@ export function ResultPanel({ history, error, onContinueEdit, isGenerating, demo
 
       {selected && (
         <>
-          <PhotoComparison key={selected.id} before={selected.source} after={`data:${selected.mimeType};base64,${selected.base64}`} />
+          <PhotoComparison key={selected.id} before={selected.source} sourceLabel={selected.sourceLabel} after={`data:${selected.mimeType};base64,${selected.base64}`} />
+
+          {selected.identityReference && (
+            <details className="rounded-lg border border-stone-200 px-4 py-3">
+              <summary className="cursor-pointer text-sm font-medium text-stone-700">본인 얼굴 사진 확인</summary>
+              <Image unoptimized src={selected.identityReference} alt="참고한 본인 사진" width={320} height={320} className="mt-3 h-auto max-h-64 w-auto max-w-full rounded-lg object-contain" />
+            </details>
+          )}
 
           <div className="grid gap-2 sm:grid-cols-2">
             <button type="button" disabled={isGenerating} onClick={onContinueEdit} className="rounded-lg bg-wine-700 px-4 py-3 text-sm font-semibold text-white hover:bg-wine-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine-700 disabled:opacity-50">

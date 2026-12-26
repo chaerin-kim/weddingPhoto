@@ -1,3 +1,5 @@
+import type { StudioAspectRatio } from '@/types/wedding';
+
 export type GeminiInput =
   | { type: 'text'; text: string }
   | { type: 'image'; data: string; mime_type: string };
@@ -22,7 +24,7 @@ export class GeminiApiError extends Error {
   }
 }
 
-export async function generateGeminiImage(input: GeminiInput[]) {
+export async function generateGeminiImage(input: GeminiInput[], aspectRatio?: StudioAspectRatio) {
   const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
 
   if (!apiKey) {
@@ -43,6 +45,7 @@ export async function generateGeminiImage(input: GeminiInput[]) {
       body: JSON.stringify({
         model: process.env.GEMINI_IMAGE_MODEL || 'gemini-3.1-flash-image',
         input,
+        ...(aspectRatio && { response_format: { type: 'image', aspect_ratio: aspectRatio } }),
       }),
       signal: AbortSignal.timeout(120_000),
       cache: 'no-store',

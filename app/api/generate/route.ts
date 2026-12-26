@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { generateGeminiImage, GeminiApiError, type GeminiInput } from '@/lib/gemini';
 import { buildPinPrompt, buildWeddingPrompt } from '@/lib/prompts';
 import { DRESS_PRESETS } from '@/lib/constants';
-import { GenerateRequestBody, GenerateWeddingResponse } from '@/types/wedding';
+import { MAKEUP_STYLES, PORTRAIT_RATIOS, RETOUCH_LEVELS } from '@/lib/portrait';
+import { GeneratePortraitRequest, GenerateRequestBody, GenerateWeddingResponse, StudioAspectRatio } from '@/types/wedding';
 import fs from 'fs/promises';
 import path from 'path';
 
@@ -37,9 +38,10 @@ async function localImageToPart(url: string): Promise<ImageInput | null> {
   }
 }
 
-async function generateResponse(parts: Array<string | ImageInput>) {
+async function generateResponse(parts: Array<string | ImageInput>, aspectRatio?: StudioAspectRatio) {
   const result = await generateGeminiImage(
     parts.map((part) => typeof part === 'string' ? { type: 'text', text: part } : part),
+    aspectRatio,
   );
 
   return NextResponse.json<GenerateWeddingResponse>({ success: true, ...result });
@@ -53,10 +55,68 @@ export async function POST(request: NextRequest) {
       return await handlePinRequest(body);
     }
 
+    if (body.mode === 'studio' || body.mode === 'retouch') {
+      return await handlePortraitRequest(body);
+    }
+
     return await handleSimpleRequest(body);
   } catch (error) {
     return errorResponse(error);
   }
+}
+
+async function handlePortraitRequest(body: GeneratePortraitRequest) {
+  const invalid = (error: string) => NextResponse.json<GenerateWeddingResponse>(
+    { success: false, error },
+    { status: 400 },
+  );
+
+  const face = base64ToPart(body.faceImageBase64);
+  if (!face) return invalid('본인 사진을 올려주세요.');
+  if (!Object.hasOwn(MAKEUP_STYLES, body.makeup) || !Object.hasOwn(RETOUCH_LEVELS, body.retouch)) {
+    return invalid('메이크업과 보정 강도를 다시 선택해주세요.');
+  }
+  if (!PORTRAIT_RATIOS.includes(body.aspectRatio)) return invalid('사진의 비율을 확인할 수 없습니다.');
+
+  const parts: Array<string | ImageInput> = [];
+  if (body.mode === 'studio') {
+    const sample = base64ToPart(body.sampleImageBase64);
+    if (!sample) return invalid('웨딩 샘플 사진을 올려주세요.');
+    parts.push(
+      'WEDDING SAMPLE — use this single-person photo as the composition guide. Closely match the camera angle, framing, subject placement, head angle, gaze, pose, dress silhouette and fabric, scene, lighting and color palette. The sample model supplies the pose and styling only.',
+      sample,
+      'SUBJECT IDENTITY — this is the person who must appear in the wedding portrait. Use this person’s facial features, complexion and distinctive marks and adapt their appearance to the sample pose and light. Exclude the sample model’s identity and the identity photo’s backdrop, clothes and pose.',
+      face,
+    );
+    if (body.alternateFaceImageBase64) {
+      const alternate = base64ToPart(body.alternateFaceImageBase64);
+      if (!alternate) return invalid('추가 얼굴 사진을 읽을 수 없습니다.');
+      parts.push('SECOND ANGLE — the same person as SUBJECT IDENTITY, for facial structure in the target angle.', alternate);
+    }
+  } else {
+    parts.push(
+      'PORTRAIT TO RETOUCH — edit this exact photo. Preserve the pose, gaze, expression, framing, hairstyle, outfit, background, lighting and every other region. Limit changes to the makeup and skin adjustments described below.',
+      face,
+    );
+  }
+
+  if (parts.reduce((size, part) => size + (typeof part === 'string' ? 0 : part.data.length), 0) > 18_000_000) {
+    return invalid('사진 용량의 합이 너무 큽니다. 한 장을 줄여서 다시 올려주세요.');
+  }
+  if (parts.some((part) => typeof part !== 'string' && !['image/jpeg', 'image/png', 'image/webp'].includes(part.mime_type))) {
+    return invalid('JPG, PNG, WebP 사진을 올려주세요.');
+  }
+
+  parts.push(
+    MAKEUP_STYLES[body.makeup].instruction,
+    RETOUCH_LEVELS[body.retouch].instruction,
+    'Preserve the subject’s facial geometry and identity, including jawline, face width, eyes, nose, mouth, age and skin tone. Do not reshape the face or body, enlarge eyes, bleach skin or erase identifying marks.',
+    body.mode === 'studio'
+      ? 'Render one photorealistic photograph with coherent lighting and realistic fabric, skin texture and hands.'
+      : 'Return one photorealistic image with changes confined to the facial makeup and skin retouch specified above.',
+  );
+
+  return generateResponse(parts, body.aspectRatio);
 }
 
 async function handleSimpleRequest(

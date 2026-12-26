@@ -38,7 +38,24 @@ export type GeneratePinRequest = {
   blendMode?: BlendMode;
 };
 
-export type GenerateRequestBody = GenerateWeddingRequest | GeneratePinRequest;
+export type MakeupStyle = 'none' | 'natural' | 'rose' | 'defined';
+export type RetouchLevel = 'none' | 'light' | 'polished';
+
+export type StudioAspectRatio = '2:3' | '3:4' | '4:5' | '1:1' | '5:4' | '4:3' | '3:2' | '16:9' | '9:16';
+
+type PortraitOptions = {
+  faceImageBase64: string;
+  makeup: MakeupStyle;
+  retouch: RetouchLevel;
+  aspectRatio: StudioAspectRatio;
+};
+
+export type GeneratePortraitRequest = PortraitOptions & (
+  | { mode: 'studio'; sampleImageBase64: string; alternateFaceImageBase64?: string }
+  | { mode: 'retouch' }
+);
+
+export type GenerateRequestBody = GenerateWeddingRequest | GeneratePinRequest | GeneratePortraitRequest;
 
 export type GenerateWeddingResponse = {
   success: boolean;

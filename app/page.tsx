@@ -8,6 +8,7 @@ import { GenerateButton } from '@/components/wedding/generate-button';
 import { ResultPanel } from '@/components/wedding/result-panel';
 import { PinAnnotator } from '@/components/wedding/pin-annotator';
 import { DemoEditor } from '@/components/wedding/demo-editor';
+import { PortraitStudio } from '@/components/wedding/portrait-studio';
 import Image from 'next/image';
 import { DEMO_PHOTO } from '@/lib/demo';
 import { useEditHistory } from '@/lib/use-edit-history';
@@ -42,7 +43,7 @@ const BLEND_OPTIONS: { id: BlendMode; label: string; description: string }[] = [
 ];
 
 export default function HomePage() {
-  const [uiMode, setUiMode] = useState<'simple' | 'pin' | 'demo'>('pin');
+  const [uiMode, setUiMode] = useState<'studio' | 'simple' | 'pin' | 'demo'>('studio');
   const [hasOpenedDemo, setHasOpenedDemo] = useState(false);
 
   const [faceImage, setFaceImage] = useState<string | null>(null);
@@ -264,7 +265,15 @@ export default function HomePage() {
             </section>
           )}
           {/* Mode Tabs */}
-          <div className="flex gap-2 rounded-sm border border-black/10 bg-white p-1.5">
+          <div role="group" aria-label="편집 모드" className="grid grid-cols-2 gap-1.5 rounded-xl border border-black/10 bg-white p-1.5 sm:flex">
+            <button
+              type="button"
+              aria-pressed={uiMode === 'studio'}
+              onClick={() => setUiMode('studio')}
+              className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-medium ${uiMode === 'studio' ? 'bg-wine-700 text-white' : 'text-stone-600 hover:text-black'}`}
+            >
+              화보 스튜디오
+            </button>
             <button
               type="button"
               aria-pressed={uiMode === 'pin'}
@@ -298,9 +307,23 @@ export default function HomePage() {
           </div>
 
           {hasOpenedDemo && <div hidden={uiMode !== 'demo'}><DemoEditor /></div>}
+          <div hidden={uiMode !== 'studio'}>
+            <PortraitStudio
+              isGenerating={isGenerating}
+              onGeneratingChange={setIsGenerating}
+              onError={(message) => {
+                setError(message);
+                if (message) scrollAfterRender('wedding-result');
+              }}
+              onResult={(result) => {
+                history.record(result);
+                scrollAfterRender('wedding-result');
+              }}
+            />
+          </div>
           {uiMode !== 'demo' && (
             <>
-          {uiMode === 'simple' ? (
+          {uiMode === 'simple' && (
             <>
               {/* Face Upload */}
               <UploadCard
@@ -355,7 +378,8 @@ export default function HomePage() {
                 disabled={!canGenerate}
               />
             </>
-          ) : (
+          )}
+          {uiMode === 'pin' && (
             <>
               {/* Pin Comment Annotator */}
               <div id="pin-annotator" className="scroll-mt-6 rounded-sm border border-black/10 bg-white p-7 sm:p-8">
