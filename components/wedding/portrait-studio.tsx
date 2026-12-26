@@ -2,11 +2,13 @@
 
 import { useState } from 'react';
 import { loadImage } from '@/lib/composite';
-import { closestPortraitRatio, MAKEUP_STYLES, RETOUCH_LEVELS } from '@/lib/portrait';
+import { closestPortraitRatio, MAKEUP_STYLES, PORTRAIT_EXPRESSIONS, PORTRAIT_PROMPT_LIMIT, RETOUCH_LEVELS } from '@/lib/portrait';
 import type { PhotoResult } from '@/lib/use-edit-history';
-import type { GeneratePortraitRequest, GenerateWeddingResponse, MakeupStyle, RetouchLevel } from '@/types/wedding';
+import { WEDDING_SAMPLES } from '@/lib/wedding-samples';
+import type { GeneratePortraitRequest, GenerateWeddingResponse, MakeupStyle, PortraitExpression, RetouchLevel } from '@/types/wedding';
 import { GenerateButton } from './generate-button';
 import { UploadCard } from './upload-card';
+import { WeddingSamplePicker } from './wedding-sample-picker';
 
 interface PortraitStudioProps {
   isGenerating: boolean;
@@ -23,14 +25,20 @@ function choiceClass(selected: boolean) {
 
 export function PortraitStudio({ isGenerating, onGeneratingChange, onError, onResult }: PortraitStudioProps) {
   const [mode, setMode] = useState<'studio' | 'retouch'>('studio');
-  const [sample, setSample] = useState<string | null>(null);
+  const [sampleMode, setSampleMode] = useState<'gallery' | 'upload'>('gallery');
+  const [sampleId, setSampleId] = useState<string | null>(null);
+  const [uploadedSample, setUploadedSample] = useState<string | null>(null);
   const [face, setFace] = useState<string | null>(null);
   const [alternate, setAlternate] = useState<string | null>(null);
   const [makeup, setMakeup] = useState<MakeupStyle>('natural');
   const [retouch, setRetouch] = useState<RetouchLevel>('light');
+  const [expression, setExpression] = useState<PortraitExpression>('keep');
+  const [editingPrompt, setEditingPrompt] = useState('');
   const isStudio = mode === 'studio';
-  const source = isStudio ? sample : face;
-  const canGenerate = Boolean(face && source && (isStudio || makeup !== 'none' || retouch !== 'none'));
+  const sample = sampleMode === 'gallery' ? WEDDING_SAMPLES.find(({ id }) => id === sampleId) : undefined;
+  const source = isStudio ? (sampleMode === 'gallery' ? sample?.imageUrl : uploadedSample) : face;
+  const hasEdits = makeup !== 'none' || retouch !== 'none' || expression !== 'keep' || Boolean(editingPrompt.trim());
+  const canGenerate = Boolean(face && source && (isStudio || hasEdits));
 
   async function generate() {
     if (!canGenerate || !face || !source || isGenerating) return;
@@ -43,10 +51,17 @@ export function PortraitStudio({ isGenerating, onGeneratingChange, onError, onRe
         faceImageBase64: face,
         makeup,
         retouch,
+        expression,
+        editingPrompt: editingPrompt.trim() || undefined,
         aspectRatio: closestPortraitRatio(image.naturalWidth, image.naturalHeight),
       };
       const request: GeneratePortraitRequest = isStudio
-        ? { ...shared, mode, sampleImageBase64: source, alternateFaceImageBase64: alternate ?? undefined }
+        ? {
+          ...shared,
+          mode,
+          ...(sample ? { samplePresetId: sample.id } : { sampleImageBase64: source }),
+          alternateFaceImageBase64: alternate ?? undefined,
+        }
         : { ...shared, mode };
       const response = await fetch('/api/generate', {
         method: 'POST',
@@ -87,10 +102,10 @@ export function PortraitStudio({ isGenerating, onGeneratingChange, onError, onRe
           <button type="button" className={choiceClass(!isStudio)} aria-pressed={!isStudio} onClick={() => setMode('retouch')}>내 사진 보정만</button>
         </div>
 
-        <div className={isStudio ? 'grid gap-5 sm:grid-cols-2' : ''}>
-          {isStudio && <UploadCard bare title="웨딩 샘플" description="한 사람이 나온 사진을 올려주세요. 구도, 드레스, 조명을 따라가요." imagePreview={sample} onImageChange={setSample} onImageRemove={() => setSample(null)} />}
-          <UploadCard bare title="본인 사진" description="필터가 약하고 이목구비가 선명한 사진을 추천해요." imagePreview={face} onImageChange={setFace} onImageRemove={() => setFace(null)} />
-        </div>
+        {isStudio && (
+          <WeddingSamplePicker mode={sampleMode} onModeChange={setSampleMode} selectedId={sampleId} onSelect={setSampleId} uploadedImage={uploadedSample} onUpload={setUploadedSample} />
+        )}
+        <UploadCard bare title="본인 사진" description="필터가 약하고 이목구비가 선명한 사진을 추천해요." imagePreview={face} onImageChange={setFace} onImageRemove={() => setFace(null)} />
 
         {isStudio && (
           <details className="rounded-xl border border-stone-200 px-4 py-3">
@@ -101,7 +116,30 @@ export function PortraitStudio({ isGenerating, onGeneratingChange, onError, onRe
           </details>
         )}
 
-        <div className="space-y-2 border-t border-stone-200 pt-5">
+        <div className="space-y-3 border-t border-stone-200 pt-5">
+          <h3 id="expression-heading" className="text-sm font-semibold text-stone-800">표정</h3>
+          <div role="group" aria-labelledby="expression-heading" className="grid grid-cols-3 gap-2">
+            {(Object.keys(PORTRAIT_EXPRESSIONS) as PortraitExpression[]).map((value) => (
+              <button key={value} type="button" aria-pressed={expression === value} onClick={() => setExpression(value)} className={choiceClass(expression === value)}>{PORTRAIT_EXPRESSIONS[value].label}</button>
+            ))}
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="portrait-editing-prompt" className="block text-sm font-medium text-stone-700">
+              추가 요청 <span className="font-normal text-stone-500">(선택)</span>
+            </label>
+            <textarea
+              id="portrait-editing-prompt"
+              rows={2}
+              maxLength={PORTRAIT_PROMPT_LIMIT}
+              value={editingPrompt}
+              onChange={(event) => setEditingPrompt(event.currentTarget.value)}
+              placeholder={isStudio ? '예: 입꼬리만 살짝 올리고, 조명은 따뜻하게' : '예: 치아가 보이지 않게 살짝 웃고, 시선은 카메라 쪽으로'}
+              className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-base text-stone-800 focus:border-wine-500 focus:outline-wine-700 sm:text-sm"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
           <h3 id="makeup-heading" className="text-sm font-semibold text-stone-800">메이크업</h3>
           <div role="group" aria-labelledby="makeup-heading" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {(Object.keys(MAKEUP_STYLES) as MakeupStyle[]).map((style) => (
@@ -123,8 +161,8 @@ export function PortraitStudio({ isGenerating, onGeneratingChange, onError, onRe
 
         <GenerateButton onClick={generate} isLoading={isGenerating} disabled={!canGenerate} label={isStudio ? '샘플 구도로 화보 만들기' : '메이크업·보정 적용하기'} loadingLabel="사진을 만드는 중…" />
         {!canGenerate && <p className="text-center text-sm text-stone-600">{!face || !source
-          ? isStudio ? '웨딩 샘플과 본인 사진을 올려주세요.' : '본인 사진을 올려주세요.'
-          : '메이크업이나 피부 보정을 하나 이상 선택해주세요.'}</p>}
+          ? isStudio ? '웨딩 샘플을 고르거나 업로드하고 본인 사진을 올려주세요.' : '본인 사진을 올려주세요.'
+          : '표정, 메이크업, 피부 보정 또는 추가 요청을 하나 이상 지정해주세요.'}</p>}
       </fieldset>
     </section>
   );

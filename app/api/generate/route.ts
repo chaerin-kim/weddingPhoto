@@ -3,7 +3,8 @@ import { generateGeminiImage, GeminiApiError, type GeminiInput } from '@/lib/gem
 import { generateOpenAIImage, OpenAIImageError } from '@/lib/openai-image';
 import { buildPinPrompt, buildWeddingPrompt } from '@/lib/prompts';
 import { DRESS_PRESETS } from '@/lib/constants';
-import { MAKEUP_STYLES, PORTRAIT_RATIOS, RETOUCH_LEVELS } from '@/lib/portrait';
+import { MAKEUP_STYLES, PORTRAIT_EXPRESSIONS, PORTRAIT_PROMPT_LIMIT, PORTRAIT_RATIOS, RETOUCH_LEVELS } from '@/lib/portrait';
+import { WEDDING_SAMPLES } from '@/lib/wedding-samples';
 import { GeneratePortraitRequest, GenerateRequestBody, GenerateWeddingResponse, StudioAspectRatio } from '@/types/wedding';
 import fs from 'fs/promises';
 import path from 'path';
@@ -78,10 +79,18 @@ async function handlePortraitRequest(body: GeneratePortraitRequest) {
     return invalid('메이크업과 보정 강도를 다시 선택해주세요.');
   }
   if (!PORTRAIT_RATIOS.includes(body.aspectRatio)) return invalid('사진의 비율을 확인할 수 없습니다.');
+  const expression = body.expression ?? 'keep';
+  if (!Object.hasOwn(PORTRAIT_EXPRESSIONS, expression)) return invalid('표정 옵션을 다시 선택해주세요.');
+  if (body.editingPrompt !== undefined && (typeof body.editingPrompt !== 'string' || body.editingPrompt.length > PORTRAIT_PROMPT_LIMIT)) {
+    return invalid(`추가 요청은 ${PORTRAIT_PROMPT_LIMIT}자 이내로 입력해주세요.`);
+  }
+  const editingPrompt = body.editingPrompt?.trim();
 
   const parts: Array<string | ImageInput> = [];
   if (body.mode === 'studio') {
-    const sample = base64ToPart(body.sampleImageBase64);
+    const preset = WEDDING_SAMPLES.find(({ id }) => id === body.samplePresetId);
+    if (body.samplePresetId !== undefined && !preset) return invalid('선택한 웨딩 샘플을 다시 골라주세요.');
+    const sample = preset ? await localImageToPart(preset.imageUrl) : base64ToPart(body.sampleImageBase64);
     if (!sample) return invalid('웨딩 샘플 사진을 올려주세요.');
     parts.push(
       'IMAGE 1 — WEDDING SAMPLE. Use this single-person photo as the composition guide. Closely match the camera angle, framing, subject placement, head angle, gaze, pose, dress silhouette and fabric, scene, lighting and color palette. The sample model supplies the pose and styling only.',
@@ -96,7 +105,7 @@ async function handlePortraitRequest(body: GeneratePortraitRequest) {
     }
   } else {
     parts.push(
-      'IMAGE 1 — PORTRAIT TO RETOUCH. Edit this exact photo. Preserve the pose, gaze, expression, framing, hairstyle, outfit, background, lighting and every other region. Limit changes to the makeup and skin adjustments described below.',
+      'IMAGE 1 — PORTRAIT TO RETOUCH. Edit this exact photo. Preserve the pose, framing, hairstyle, outfit, background and lighting. Limit changes to the requested expression, gaze, makeup and skin adjustments.',
       face,
     );
   }
@@ -111,10 +120,21 @@ async function handlePortraitRequest(body: GeneratePortraitRequest) {
   parts.push(
     MAKEUP_STYLES[body.makeup].instruction,
     RETOUCH_LEVELS[body.retouch].instruction,
+    `EXPRESSION: ${PORTRAIT_EXPRESSIONS[expression].instruction} Keep the head angle. Preserve the gaze unless the custom request explicitly changes it. Keep facial movement plausible and consistent with the reference subject.`,
+  );
+  if (editingPrompt) {
+    parts.push(
+      body.mode === 'studio'
+        ? 'CUSTOM ART DIRECTION: Apply only explicit requested adjustments to expression, gaze, makeup or atmosphere. A requested expression takes precedence over the expression preset. Preserve identity and keep the sample pose and composition.'
+        : 'CUSTOM ART DIRECTION: Apply only explicit requested adjustments to expression, gaze, makeup or skin. A requested expression takes precedence over the expression preset. Preserve all unrelated parts of the photo.',
+      `Custom request: ${JSON.stringify(editingPrompt)}`,
+    );
+  }
+  parts.push(
     'Preserve the subject’s facial geometry and identity, including jawline, face width, eyes, nose, mouth, age and skin tone. Do not reshape the face or body, enlarge eyes, bleach skin or erase identifying marks.',
     body.mode === 'studio'
       ? 'Render one photorealistic photograph with coherent lighting and realistic fabric, skin texture and hands.'
-      : 'Return one photorealistic image with changes confined to the facial makeup and skin retouch specified above.',
+      : 'Return one photorealistic image with changes confined to the requested facial expression, gaze, makeup and skin retouch.',
   );
 
   const provider = process.env.PORTRAIT_IMAGE_PROVIDER || (process.env.OPENAI_API_KEY?.trim() ? 'openai' : 'gemini');

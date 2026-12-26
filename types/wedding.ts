@@ -40,6 +40,7 @@ export type GeneratePinRequest = {
 
 export type MakeupStyle = 'none' | 'natural' | 'rose' | 'defined';
 export type RetouchLevel = 'none' | 'light' | 'polished';
+export type PortraitExpression = 'keep' | 'soft-smile' | 'bright-smile';
 
 export type StudioAspectRatio = '2:3' | '3:4' | '4:5' | '1:1' | '5:4' | '4:3' | '3:2' | '16:9' | '9:16';
 
@@ -48,10 +49,16 @@ type PortraitOptions = {
   makeup: MakeupStyle;
   retouch: RetouchLevel;
   aspectRatio: StudioAspectRatio;
+  expression?: PortraitExpression;
+  editingPrompt?: string;
 };
 
+type StudioSample =
+  | { samplePresetId: string; sampleImageBase64?: never }
+  | { samplePresetId?: never; sampleImageBase64: string };
+
 export type GeneratePortraitRequest = PortraitOptions & (
-  | { mode: 'studio'; sampleImageBase64: string; alternateFaceImageBase64?: string }
+  | ({ mode: 'studio'; alternateFaceImageBase64?: string } & StudioSample)
   | { mode: 'retouch' }
 );
 
