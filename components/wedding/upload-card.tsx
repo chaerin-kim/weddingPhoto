@@ -2,6 +2,7 @@
 
 import { ChangeEvent, useRef } from 'react';
 import { FilePreview } from './file-preview';
+import { MAX_FILE_SIZE } from '@/lib/constants';
 
 interface UploadCardProps {
   title: string;
@@ -22,7 +23,7 @@ export function UploadCard({
   imagePreview,
   onImageChange,
   onImageRemove,
-  accept = 'image/*',
+  accept = 'image/jpeg,image/png,image/webp',
   guidelines,
   step,
   optional,
@@ -33,6 +34,17 @@ export function UploadCard({
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    e.target.value = '';
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      alert('JPG, PNG, WebP 이미지만 업로드할 수 있습니다.');
+      return;
+    }
+
+    if (file.size > MAX_FILE_SIZE) {
+      alert('이미지는 5MB 이하로 업로드해주세요.');
+      return;
+    }
 
     try {
       const reader = new FileReader();
@@ -40,6 +52,7 @@ export function UploadCard({
         const result = reader.result as string;
         onImageChange(result);
       };
+      reader.onerror = () => alert('파일을 읽을 수 없습니다.');
       reader.readAsDataURL(file);
     } catch (error) {
       alert('파일을 읽을 수 없습니다.');

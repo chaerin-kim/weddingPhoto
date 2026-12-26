@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { geminiImageModel } from '@/lib/gemini';
+import { generateGeminiImage, GeminiApiError, type GeminiInput } from '@/lib/gemini';
 import { buildPinPrompt, buildWeddingPrompt } from '@/lib/prompts';
 import { DRESS_PRESETS } from '@/lib/constants';
 import { GenerateRequestBody, GenerateWeddingResponse } from '@/types/wedding';
@@ -7,33 +7,42 @@ import fs from 'fs/promises';
 import path from 'path';
 
 // Helper to convert base64 to Gemini part
-function base64ToPart(base64Str: string) {
-  const match = base64Str.match(/^data:(image\/\w+);base64,(.+)$/);
+type ImageInput = Extract<GeminiInput, { type: 'image' }>;
+
+function base64ToPart(base64Str: unknown): ImageInput | null {
+  if (typeof base64Str !== 'string') return null;
+  const match = base64Str.match(/^data:(image\/[\w.+-]+);base64,([A-Za-z0-9+/]+={0,2})$/);
   if (!match) return null;
   return {
-    inlineData: {
-      data: match[2],
-      mimeType: match[1],
-    },
+    type: 'image',
+    data: match[2],
+    mime_type: match[1],
   };
 }
 
 // Helper to convert local image file to Gemini part
-async function localImageToPart(url: string) {
+async function localImageToPart(url: string): Promise<ImageInput | null> {
   try {
     const filePath = path.join(process.cwd(), 'public', url);
     const data = await fs.readFile(filePath);
     const mimeType = url.endsWith('.png') ? 'image/png' : 'image/jpeg';
     return {
-      inlineData: {
-        data: data.toString('base64'),
-        mimeType,
-      },
+      type: 'image',
+      data: data.toString('base64'),
+      mime_type: mimeType,
     };
   } catch (error) {
     console.error(`Error loading local image ${url}:`, error);
     return null;
   }
+}
+
+async function generateResponse(parts: Array<string | ImageInput>) {
+  const result = await generateGeminiImage(
+    parts.map((part) => typeof part === 'string' ? { type: 'text', text: part } : part),
+  );
+
+  return NextResponse.json<GenerateWeddingResponse>({ success: true, ...result });
 }
 
 export async function POST(request: NextRequest) {
@@ -45,7 +54,7 @@ export async function POST(request: NextRequest) {
     }
 
     return await handleSimpleRequest(body);
-  } catch (error: any) {
+  } catch (error) {
     return errorResponse(error);
   }
 }
@@ -63,18 +72,22 @@ async function handleSimpleRequest(
     }
 
     // Build Gemini parts
-    const promptParts: any[] = [];
+    const promptParts: Array<string | ImageInput> = [];
 
     // 1. Face image — presented as the photo to EDIT, not just a reference
     const facePart = base64ToPart(body.faceImageBase64);
-    if (facePart) {
-      promptParts.push(
-        "IMAGE 1 (THE PHOTO TO EDIT): This is the source photo. " +
-        "The person's face in this image must be preserved exactly as-is in the output. " +
-        "Do not change any facial features whatsoever."
+    if (!facePart) {
+      return NextResponse.json<GenerateWeddingResponse>(
+        { success: false, error: '얼굴 사진을 읽을 수 없습니다.' },
+        { status: 400 }
       );
-      promptParts.push(facePart);
     }
+    promptParts.push(
+      "IMAGE 1 (THE PHOTO TO EDIT): This is the source photo. " +
+      "The person's face in this image must be preserved exactly as-is in the output. " +
+      "Do not change any facial features whatsoever.",
+      facePart,
+    );
 
     // 2. Dress image — style reference only
     let dressPrompt = '';
@@ -124,37 +137,8 @@ async function handleSimpleRequest(
 
     promptParts.push(finalPrompt);
 
-    console.log('Gemini generation triggered...');
-
-    // Call Gemini 3.1 Flash Image API
-    const result = await geminiImageModel.generateContent(promptParts);
-    const response = await result.response;
-    
-    // Check if response has candidate/data
-    // Note: Gemini Image model returns the generated image in the first candidate
-    // This part might vary slightly depending on the exact SDK version/API structure for Image generation
-    // For Gemini 3.1 Flash Image, it usually returns an image part in the response message.
-    
-    const candidate = response.candidates?.[0];
-    const imagePart = candidate?.content?.parts?.find(p => p.inlineData);
-    
-    const imageBase64 = imagePart?.inlineData?.data;
-    const imageMimeType = imagePart?.inlineData?.mimeType || 'image/png';
-
-    if (!imageBase64) {
-      console.error('Gemini response missing image data:', JSON.stringify(response, null, 2));
-      return NextResponse.json<GenerateWeddingResponse>(
-        { success: false, error: '이미지 생성에 실패했습니다. (Gemini 응답 오류)' },
-        { status: 500 }
-      );
-    }
-
-    return NextResponse.json<GenerateWeddingResponse>({
-      success: true,
-      imageBase64,
-      imageMimeType,
-    });
-  } catch (error: any) {
+    return await generateResponse(promptParts);
+  } catch (error) {
     return errorResponse(error);
   }
 }
@@ -183,7 +167,7 @@ async function handlePinRequest(body: Extract<GenerateRequestBody, { mode: 'pin'
       );
     }
 
-    const promptParts: any[] = [
+    const promptParts: Array<string | ImageInput> = [
       'IMAGE 1 (BASE PHOTO TO EDIT):',
       basePart,
     ];
@@ -242,51 +226,38 @@ async function handlePinRequest(body: Extract<GenerateRequestBody, { mode: 'pin'
     });
     promptParts.push(finalPrompt);
 
-    console.log('Gemini pin-mode generation triggered...');
-
-    const result = await geminiImageModel.generateContent(promptParts);
-    const response = await result.response;
-
-    const candidate = response.candidates?.[0];
-    const imagePart = candidate?.content?.parts?.find((p) => p.inlineData);
-
-    const imageBase64 = imagePart?.inlineData?.data;
-    const imageMimeType = imagePart?.inlineData?.mimeType || 'image/png';
-
-    if (!imageBase64) {
-      console.error('Gemini response missing image data:', JSON.stringify(response, null, 2));
-      return NextResponse.json<GenerateWeddingResponse>(
-        { success: false, error: '이미지 생성에 실패했습니다. (Gemini 응답 오류)' },
-        { status: 500 }
-      );
-    }
-
-    return NextResponse.json<GenerateWeddingResponse>({
-      success: true,
-      imageBase64,
-      imageMimeType,
-    });
-  } catch (error: any) {
+    return await generateResponse(promptParts);
+  } catch (error) {
     return errorResponse(error);
   }
 }
 
-function errorResponse(error: any) {
-  console.error('Generation error:', error);
-
+function errorResponse(error: unknown) {
   let errorMessage = '이미지 생성 중 오류가 발생했어요. 잠시 후 다시 시도해주세요.';
+  let status = 500;
 
-  if (error?.status === 401 || error?.message?.includes('API_KEY_INVALID')) {
-    errorMessage = 'Google API 키가 유효하지 않습니다.';
-  } else if (error?.status === 429) {
-    const detail = error?.errorDetails?.[0]?.reason || error?.message || '';
-    errorMessage = `API 요청 한도 초과: ${detail || '잠시 후 다시 시도해주세요.'}`;
-  } else if (error?.message) {
-    errorMessage = `오류: ${error.message}`;
+  if (error instanceof GeminiApiError) {
+    status = error.status;
+    if (status === 401 || status === 403 || /API.KEY.NOT.VALID|API_KEY_INVALID/i.test(error.message)) {
+      errorMessage = 'Gemini API 키가 유효하지 않거나 권한이 없습니다. .env.local을 확인해주세요.';
+    } else if (status === 429) {
+      errorMessage = /limit:\s*0\b/i.test(error.message)
+        ? '현재 Gemini 프로젝트에서 이 이미지 모델의 사용 한도가 0입니다. 이미지 생성이 활성화된 프로젝트의 API 키를 사용해주세요.'
+        : 'Gemini API 요청 한도를 초과했습니다. 잠시 후 다시 시도해주세요.';
+    } else {
+      errorMessage = status === 503 && error.message.startsWith('GEMINI_API_KEY')
+        ? error.message
+        : 'Gemini에서 이미지를 생성하지 못했습니다. 잠시 후 다시 시도해주세요.';
+    }
+  } else if (error instanceof Error && error.name === 'TimeoutError') {
+    status = 504;
+    errorMessage = '이미지 생성 시간이 초과됐습니다. 다시 시도해주세요.';
+  } else {
+    console.error('Generation failed:', error instanceof Error ? error.name : 'UnknownError');
   }
 
   return NextResponse.json<GenerateWeddingResponse>(
     { success: false, error: errorMessage },
-    { status: 500 }
+    { status }
   );
 }
