@@ -18,6 +18,7 @@ interface PinAnnotatorProps {
   onBaseImageRemove: () => void;
   pins: AnnotationPin[];
   onPinsChange: (pins: AnnotationPin[]) => void;
+  demo?: boolean;
 }
 
 type Tool = 'pin' | 'lasso' | 'wand' | 'brush';
@@ -60,9 +61,10 @@ export function PinAnnotator({
   onBaseImageRemove,
   pins,
   onPinsChange,
+  demo = false,
 }: PinAnnotatorProps) {
   const [activePinId, setActivePinId] = useState<string | null>(null);
-  const [tool, setTool] = useState<Tool>('lasso');
+  const [tool, setTool] = useState<Tool>(demo ? 'brush' : 'lasso');
   const [selectMode, setSelectMode] = useState<SelectMode>('add');
   const [brushPct, setBrushPct] = useState(6);
   const [wandTolerance, setWandTolerance] = useState(32);
@@ -603,7 +605,7 @@ export function PinAnnotator({
             />
           )}
 
-          <button
+          {!demo && <button
             type="button"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
@@ -617,7 +619,7 @@ export function PinAnnotator({
             aria-label="기준 이미지 삭제"
           >
             <XIcon className="h-3.5 w-3.5" />
-          </button>
+          </button>}
         </div>
       ) : (
         <button
@@ -633,13 +635,13 @@ export function PinAnnotator({
 
       {baseImage && (
         <p className="text-xs leading-relaxed text-stone-400">
-          {HINTS[tool]}
+          {demo && tool === 'pin' ? '사진을 클릭하면 핀 주변에 색조를 적용할 수 있어요.' : HINTS[tool]}
           {tool !== 'pin' &&
             ' 이어서 선택하면 같은 영역에 추가되고, Alt 키를 누른 채 선택하면 빼기예요. 다른 영역은 "+ 새 영역"으로 시작하세요.'}
         </p>
       )}
 
-      {activePin && (
+      {activePin && !demo && (
         <div className="rounded-sm border border-wine-200 bg-wine-50/40 p-4">
           <div className="mb-2 flex items-center justify-between">
             <span className="font-display text-xs font-semibold tracking-wide text-wine-700">
@@ -709,7 +711,6 @@ export function PinAnnotator({
           {pins.map((pin, i) => (
             <li
               key={pin.id}
-              onClick={() => setActivePinId(pin.id)}
               className={`flex cursor-pointer items-center gap-3 rounded-sm border p-3 text-sm transition-colors ${
                 pin.id === activePinId ? 'border-wine-400 bg-wine-50/40' : 'border-black/10 bg-white hover:border-wine-200'
               }`}
@@ -723,7 +724,14 @@ export function PinAnnotator({
               {pin.referenceImageBase64 && (
                 <img src={pin.referenceImageBase64} alt="" className="h-8 w-8 flex-shrink-0 rounded-sm object-cover" />
               )}
-              <span className="flex-1 truncate text-stone-600">{pin.comment || '(코멘트를 입력해주세요)'}</span>
+              <button
+                type="button"
+                onClick={() => setActivePinId(pin.id)}
+                className="min-w-0 flex-1 truncate text-left text-stone-700 focus-visible:outline-wine-700"
+                aria-pressed={pin.id === activePinId}
+              >
+                {pin.comment || (demo ? `선택 ${i + 1}` : '(코멘트를 입력해주세요)')}
+              </button>
               <button
                 type="button"
                 onClick={(e) => {

@@ -7,6 +7,9 @@ import { PromptInput } from '@/components/wedding/prompt-input';
 import { GenerateButton } from '@/components/wedding/generate-button';
 import { ResultPanel } from '@/components/wedding/result-panel';
 import { PinAnnotator } from '@/components/wedding/pin-annotator';
+import { DemoEditor } from '@/components/wedding/demo-editor';
+import Image from 'next/image';
+import { DEMO_PHOTO } from '@/lib/demo';
 import { compositeWithMasks, maskToBlackWhiteDataUrl } from '@/lib/composite';
 import {
   AnnotationPin,
@@ -38,7 +41,8 @@ const BLEND_OPTIONS: { id: BlendMode; label: string; description: string }[] = [
 ];
 
 export default function HomePage() {
-  const [uiMode, setUiMode] = useState<'simple' | 'pin'>('pin');
+  const [uiMode, setUiMode] = useState<'simple' | 'pin' | 'demo'>('pin');
+  const [hasOpenedDemo, setHasOpenedDemo] = useState(false);
 
   const [faceImage, setFaceImage] = useState<string | null>(null);
   const [dressMode, setDressMode] = useState<'preset' | 'upload'>('preset');
@@ -215,7 +219,7 @@ export default function HomePage() {
       <div className="h-1.5 w-full bg-wine-700" />
 
       {/* Header — full-bleed black band */}
-      <header className="bg-black px-4 py-20 text-center sm:py-24">
+      <header className="bg-black px-4 py-12 text-center sm:py-16">
         <div className="mx-auto max-w-2xl">
           <p className="mb-4 font-display text-xs font-medium uppercase tracking-[0.4em] text-wine-400">
             AI Wedding Studio
@@ -238,12 +242,29 @@ export default function HomePage() {
       </header>
 
       {/* Main Content */}
-      <main className="px-4 py-16 sm:py-20">
+      <main className="px-4 py-8 sm:py-12">
         <div className="mx-auto max-w-2xl space-y-6">
+          {uiMode !== 'demo' && (
+            <section className="flex items-center gap-4 overflow-hidden rounded-2xl border border-wine-200/70 bg-gradient-to-br from-white to-wine-50 p-3 shadow-card sm:gap-6 sm:p-4">
+              <Image src={DEMO_PHOTO} alt="" width={80} height={105} className="h-24 w-16 shrink-0 rounded-lg object-cover object-[50%_25%] sm:h-28 sm:w-20" />
+              <div className="min-w-0 flex-1">
+                <h2 className="font-display text-lg font-semibold text-stone-900">샘플 사진으로 먼저 체험하기</h2>
+                <p className="mt-1 text-sm text-stone-600">사진 업로드나 API 키 없이 편집을 시작해보세요.</p>
+                <button
+                  type="button"
+                  onClick={() => { setHasOpenedDemo(true); setUiMode('demo'); }}
+                  className="mt-3 rounded-lg bg-wine-700 px-4 py-2 text-sm font-semibold text-white hover:bg-wine-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine-700"
+                >
+                  데모 열기 <span aria-hidden="true">↗</span>
+                </button>
+              </div>
+            </section>
+          )}
           {/* Mode Tabs */}
           <div className="flex gap-2 rounded-sm border border-black/10 bg-white p-1.5">
             <button
               type="button"
+              aria-pressed={uiMode === 'pin'}
               onClick={() => setUiMode('pin')}
               className={`flex-1 rounded-sm px-4 py-2.5 text-sm font-medium transition-colors ${
                 uiMode === 'pin' ? 'bg-black text-white' : 'text-stone-500 hover:text-black'
@@ -253,6 +274,7 @@ export default function HomePage() {
             </button>
             <button
               type="button"
+              aria-pressed={uiMode === 'simple'}
               onClick={() => setUiMode('simple')}
               className={`flex-1 rounded-sm px-4 py-2.5 text-sm font-medium transition-colors ${
                 uiMode === 'simple' ? 'bg-black text-white' : 'text-stone-500 hover:text-black'
@@ -260,8 +282,21 @@ export default function HomePage() {
             >
               간단 모드
             </button>
+            {hasOpenedDemo && (
+              <button
+                type="button"
+                onClick={() => setUiMode('demo')}
+                aria-pressed={uiMode === 'demo'}
+                className={`flex-1 rounded-sm px-3 py-2.5 text-sm font-medium ${uiMode === 'demo' ? 'bg-wine-700 text-white' : 'text-stone-600 hover:text-black'}`}
+              >
+                샘플 데모
+              </button>
+            )}
           </div>
 
+          {hasOpenedDemo && <div hidden={uiMode !== 'demo'}><DemoEditor /></div>}
+          {uiMode !== 'demo' && (
+            <>
           {uiMode === 'simple' ? (
             <>
               {/* Face Upload */}
@@ -379,6 +414,8 @@ export default function HomePage() {
             error={error}
             onContinueEdit={uiMode === 'pin' ? handleContinueEdit : undefined}
           />
+            </>
+          )}
         </div>
       </main>
 

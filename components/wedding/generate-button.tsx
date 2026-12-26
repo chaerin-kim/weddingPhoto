@@ -4,9 +4,17 @@ interface GenerateButtonProps {
   onClick: () => void;
   isLoading: boolean;
   disabled?: boolean;
+  label?: string;
+  loadingLabel?: string;
 }
 
-export function GenerateButton({ onClick, isLoading, disabled }: GenerateButtonProps) {
+export function GenerateButton({
+  onClick,
+  isLoading,
+  disabled,
+  label = '웨딩 화보 만들기',
+  loadingLabel = '웨딩 화보를 만들고 있어요...',
+}: GenerateButtonProps) {
   return (
     <button
       onClick={onClick}
@@ -17,10 +25,10 @@ export function GenerateButton({ onClick, isLoading, disabled }: GenerateButtonP
       {isLoading ? (
         <span className="flex items-center justify-center gap-2">
           <LoadingSpinner />
-          웨딩 화보를 만들고 있어요...
+          {loadingLabel}
         </span>
       ) : (
-        '웨딩 화보 만들기'
+        label
       )}
     </button>
   );
