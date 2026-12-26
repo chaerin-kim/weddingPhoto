@@ -251,7 +251,11 @@ export default function HomePage() {
                 <p className="mt-1 text-sm text-stone-600">사진 업로드나 API 키 없이 편집을 시작해보세요.</p>
                 <button
                   type="button"
-                  onClick={() => { setHasOpenedDemo(true); setUiMode('demo'); }}
+                  onClick={() => {
+                    setHasOpenedDemo(true);
+                    setUiMode('demo');
+                    requestAnimationFrame(() => document.getElementById('demo-heading')?.focus());
+                  }}
                   className="mt-3 rounded-lg bg-wine-700 px-4 py-2 text-sm font-semibold text-white hover:bg-wine-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine-700"
                 >
                   데모 열기 <span aria-hidden="true">↗</span>

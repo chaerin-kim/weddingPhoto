@@ -47,7 +47,7 @@ export function DemoEditor() {
     <div className="space-y-5">
       <section id="demo-editor" className="scroll-mt-6 overflow-hidden rounded-2xl border border-wine-200/70 bg-white shadow-card">
         <div className="border-b border-wine-100 bg-gradient-to-br from-wine-50 to-white px-5 py-6 sm:px-8">
-          <h2 className="font-display text-2xl font-semibold text-stone-900">샘플 화보 편집</h2>
+          <h2 id="demo-heading" tabIndex={-1} className="font-display text-2xl font-semibold text-stone-900">샘플 화보 편집</h2>
           <p className="mt-2 text-sm leading-relaxed text-stone-600">
             핀을 찍거나 영역을 칠한 뒤 색조를 골라보세요. 데모는 브라우저에서 선택 부분의 색만 바꿔요.
           </p>

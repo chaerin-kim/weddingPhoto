@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { downloadBase64Image } from '@/lib/download';
 import type { EditHistory } from '@/lib/use-edit-history';
+import { PhotoComparison } from './photo-comparison';
 
 interface ResultPanelProps {
   history: EditHistory;
@@ -29,11 +30,7 @@ export function ResultPanel({ history, error, onContinueEdit, isGenerating, demo
 
       {selected && (
         <>
-          <div className="overflow-hidden rounded-xl bg-stone-100">
-            {/* The generated image has no predetermined aspect ratio. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`data:${selected.mimeType};base64,${selected.base64}`} alt="선택한 화보 결과" className="mx-auto block max-h-[36rem] max-w-full object-contain" />
-          </div>
+          <PhotoComparison key={selected.id} before={selected.source} after={`data:${selected.mimeType};base64,${selected.base64}`} />
 
           <div className="grid gap-2 sm:grid-cols-2">
             <button type="button" disabled={isGenerating} onClick={onContinueEdit} className="rounded-lg bg-wine-700 px-4 py-3 text-sm font-semibold text-white hover:bg-wine-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine-700 disabled:opacity-50">
