@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { generateGeminiImage, GeminiApiError, type GeminiInput } from '@/lib/gemini';
+import { generateOpenAIImage, OpenAIImageError } from '@/lib/openai-image';
 import { buildPinPrompt, buildWeddingPrompt } from '@/lib/prompts';
 import { DRESS_PRESETS } from '@/lib/constants';
 import { MAKEUP_STYLES, PORTRAIT_RATIOS, RETOUCH_LEVELS } from '@/lib/portrait';
@@ -83,19 +84,19 @@ async function handlePortraitRequest(body: GeneratePortraitRequest) {
     const sample = base64ToPart(body.sampleImageBase64);
     if (!sample) return invalid('웨딩 샘플 사진을 올려주세요.');
     parts.push(
-      'WEDDING SAMPLE — use this single-person photo as the composition guide. Closely match the camera angle, framing, subject placement, head angle, gaze, pose, dress silhouette and fabric, scene, lighting and color palette. The sample model supplies the pose and styling only.',
+      'IMAGE 1 — WEDDING SAMPLE. Use this single-person photo as the composition guide. Closely match the camera angle, framing, subject placement, head angle, gaze, pose, dress silhouette and fabric, scene, lighting and color palette. The sample model supplies the pose and styling only.',
       sample,
-      'SUBJECT IDENTITY — this is the person who must appear in the wedding portrait. Use this person’s facial features, complexion and distinctive marks and adapt their appearance to the sample pose and light. Exclude the sample model’s identity and the identity photo’s backdrop, clothes and pose.',
+      'IMAGE 2 — SUBJECT IDENTITY. This is the person who must appear in the wedding portrait. Use this person’s facial features, complexion and distinctive marks and adapt their appearance to the sample pose and light. Exclude the sample model’s identity and the identity photo’s backdrop, clothes and pose.',
       face,
     );
     if (body.alternateFaceImageBase64) {
       const alternate = base64ToPart(body.alternateFaceImageBase64);
       if (!alternate) return invalid('추가 얼굴 사진을 읽을 수 없습니다.');
-      parts.push('SECOND ANGLE — the same person as SUBJECT IDENTITY, for facial structure in the target angle.', alternate);
+      parts.push('IMAGE 3 — SECOND ANGLE of the person in IMAGE 2. Use it for facial structure in the target angle.', alternate);
     }
   } else {
     parts.push(
-      'PORTRAIT TO RETOUCH — edit this exact photo. Preserve the pose, gaze, expression, framing, hairstyle, outfit, background, lighting and every other region. Limit changes to the makeup and skin adjustments described below.',
+      'IMAGE 1 — PORTRAIT TO RETOUCH. Edit this exact photo. Preserve the pose, gaze, expression, framing, hairstyle, outfit, background, lighting and every other region. Limit changes to the makeup and skin adjustments described below.',
       face,
     );
   }
@@ -116,7 +117,19 @@ async function handlePortraitRequest(body: GeneratePortraitRequest) {
       : 'Return one photorealistic image with changes confined to the facial makeup and skin retouch specified above.',
   );
 
-  return generateResponse(parts, body.aspectRatio);
+  const provider = process.env.PORTRAIT_IMAGE_PROVIDER || (process.env.OPENAI_API_KEY?.trim() ? 'openai' : 'gemini');
+  if (provider === 'gemini') return generateResponse(parts, body.aspectRatio);
+  if (provider !== 'openai') {
+    return NextResponse.json<GenerateWeddingResponse>(
+      { success: false, error: 'PORTRAIT_IMAGE_PROVIDER는 openai 또는 gemini로 설정해주세요.' },
+      { status: 503 },
+    );
+  }
+
+  const images = parts.filter((part) => typeof part !== 'string');
+  const prompt = parts.filter((part) => typeof part === 'string').join('\n\n');
+  const result = await generateOpenAIImage(images, prompt, body.aspectRatio);
+  return NextResponse.json<GenerateWeddingResponse>({ success: true, ...result });
 }
 
 async function handleSimpleRequest(
@@ -296,7 +309,10 @@ function errorResponse(error: unknown) {
   let errorMessage = '이미지 생성 중 오류가 발생했어요. 잠시 후 다시 시도해주세요.';
   let status = 500;
 
-  if (error instanceof GeminiApiError) {
+  if (error instanceof OpenAIImageError) {
+    status = error.status;
+    errorMessage = error.message;
+  } else if (error instanceof GeminiApiError) {
     status = error.status;
     if (status === 401 || status === 403 || /API.KEY.NOT.VALID|API_KEY_INVALID/i.test(error.message)) {
       errorMessage = 'Gemini API 키가 유효하지 않거나 권한이 없습니다. .env.local을 확인해주세요.';

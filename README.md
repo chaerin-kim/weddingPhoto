@@ -8,7 +8,7 @@ Next.js 기반 AI 웨딩 포토 생성기 MVP
 - 드레스 선택 (프리셋 또는 업로드)
 - 참고 이미지 업로드 (선택)
 - 자유 텍스트 프롬프트 입력
-- Gemini 3.1 Flash Image를 통한 웨딩 포토 생성
+- 샘플 기반 웨딩 화보 및 메이크업 보정 (GPT Image 또는 Gemini)
 - 결과 이미지 다운로드
 
 ## 시작하기
@@ -33,6 +33,10 @@ GEMINI_API_KEY=your_gemini_api_key_here
 
 기존 `GOOGLE_API_KEY` 이름도 지원합니다. 실제 키는 프로젝트 루트의 `.env.local`에 저장하세요.
 
+화보 스튜디오와 사진 보정에서 GPT Image 2.6 Sunburst를 사용하려면 `OPENAI_API_KEY`를 추가하세요.
+같은 옵션을 Gemini와 비교할 때는 `PORTRAIT_IMAGE_PROVIDER=gemini`로 설정한 뒤 개발 서버를 재시작하세요.
+간단 모드와 핀 코멘트 모드는 Gemini 키를 사용합니다.
+
 ### 3. 개발 서버 실행
 
 ```bash
@@ -46,7 +50,7 @@ npm run dev
 - Next.js 16 (App Router)
 - TypeScript
 - Tailwind CSS
-- Gemini API (Gemini 3.1 Flash Image)
+- OpenAI Images API 및 Gemini API
 
 ## 프로젝트 구조
 
