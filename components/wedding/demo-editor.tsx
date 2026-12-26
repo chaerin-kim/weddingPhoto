@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { DEMO_PHOTO, DEMO_TONES, renderDemoPhoto } from '@/lib/demo';
 import type { AnnotationPin } from '@/types/wedding';
+import { useEditHistory } from '@/lib/use-edit-history';
 import { GenerateButton } from './generate-button';
 import { PinAnnotator } from './pin-annotator';
 import { ResultPanel } from './result-panel';
@@ -13,7 +14,8 @@ export function DemoEditor() {
     { id: 'sample', xPercent: 50, yPercent: 59, comment: '드레스에 색조 더하기' },
   ]);
   const [tone, setTone] = useState<(typeof DEMO_TONES)[number]>(DEMO_TONES[0]);
-  const [result, setResult] = useState<string | null>(null);
+  const history = useEditHistory();
+  const [editNumber, setEditNumber] = useState(0);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -21,7 +23,8 @@ export function DemoEditor() {
     setIsGenerating(true);
     setError(null);
     try {
-      setResult(await renderDemoPhoto(source, pins, tone));
+      const base64 = await renderDemoPhoto(source, pins, tone);
+      history.record({ source, base64, mimeType: 'image/png' });
       requestAnimationFrame(() => document.getElementById('demo-result')?.scrollIntoView({ block: 'start' }));
     } catch {
       setError('미리보기를 만들지 못했어요. 다시 시도해주세요.');
@@ -31,8 +34,10 @@ export function DemoEditor() {
   }
 
   function continueEdit() {
+    const result = history.selected;
     if (!result) return;
-    setSource(`data:image/png;base64,${result}`);
+    setSource(`data:${result.mimeType};base64,${result.base64}`);
+    setEditNumber((current) => current + 1);
     setPins([]);
     setError(null);
     document.getElementById('demo-editor')?.scrollIntoView({ block: 'start' });
@@ -50,7 +55,7 @@ export function DemoEditor() {
         <fieldset disabled={isGenerating} className="min-w-0 space-y-6 p-5 sm:p-8">
           <legend className="sr-only">샘플 화보 편집 도구</legend>
           <PinAnnotator
-            key={source}
+            key={editNumber}
             demo
             baseImage={source}
             onBaseImageChange={() => {}}
@@ -88,7 +93,7 @@ export function DemoEditor() {
         </fieldset>
       </section>
       <div id="demo-result" className="scroll-mt-6">
-        <ResultPanel imageBase64={result} error={error} onContinueEdit={continueEdit} />
+        <ResultPanel demo history={history} error={error} isGenerating={isGenerating} onContinueEdit={continueEdit} />
       </div>
     </div>
   );

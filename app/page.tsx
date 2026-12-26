@@ -10,6 +10,7 @@ import { PinAnnotator } from '@/components/wedding/pin-annotator';
 import { DemoEditor } from '@/components/wedding/demo-editor';
 import Image from 'next/image';
 import { DEMO_PHOTO } from '@/lib/demo';
+import { useEditHistory } from '@/lib/use-edit-history';
 import { compositeWithMasks, maskToBlackWhiteDataUrl } from '@/lib/composite';
 import {
   AnnotationPin,
@@ -56,14 +57,12 @@ export default function HomePage() {
   const [pinUserPrompt, setPinUserPrompt] = useState('');
   const [blendMode, setBlendMode] = useState<BlendMode>('natural');
 
-  const [resultImage, setResultImage] = useState<string | null>(null);
-  const [resultMimeType, setResultMimeType] = useState<string>('image/png');
+  const history = useEditHistory();
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleGenerate = async () => {
     setError(null);
-    setResultImage(null);
 
     // Validation
     if (!faceImage) {
@@ -104,8 +103,8 @@ export default function HomePage() {
       const data: GenerateWeddingResponse = await response.json();
 
       if (data.success && data.imageBase64) {
-        setResultImage(data.imageBase64);
-        setResultMimeType(data.imageMimeType || 'image/png');
+        history.record({ source: faceImage, base64: data.imageBase64, mimeType: data.imageMimeType || 'image/png' });
+        scrollAfterRender('wedding-result');
       } else {
         setError(data.error || '이미지 생성에 실패했습니다.');
       }
@@ -121,7 +120,6 @@ export default function HomePage() {
 
   const handleGeneratePin = async () => {
     setError(null);
-    setResultImage(null);
 
     if (!pinBaseImage) {
       setError('기준 이미지를 먼저 업로드해주세요.');
@@ -188,8 +186,8 @@ export default function HomePage() {
           }
         }
 
-        setResultImage(finalBase64);
-        setResultMimeType(finalMime);
+        history.record({ source: pinBaseImage, base64: finalBase64, mimeType: finalMime });
+        scrollAfterRender('wedding-result');
       } else {
         setError(data.error || '이미지 생성에 실패했습니다.');
       }
@@ -204,13 +202,14 @@ export default function HomePage() {
   const canGeneratePin = !!pinBaseImage && pins.some((pin) => pin.comment.trim().length > 0);
 
   const handleContinueEdit = () => {
-    if (!resultImage) return;
-    setPinBaseImage(`data:${resultMimeType};base64,${resultImage}`);
+    const result = history.selected;
+    if (!result) return;
+    setUiMode('pin');
+    setPinBaseImage(`data:${result.mimeType};base64,${result.base64}`);
     setPins([]);
     setPinUserPrompt('');
-    setResultImage(null);
     setError(null);
-    document.getElementById('pin-annotator')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    scrollAfterRender('pin-annotator');
   };
 
   return (
@@ -408,12 +407,9 @@ export default function HomePage() {
           )}
 
           {/* Result Panel */}
-          <ResultPanel
-            imageBase64={resultImage}
-            imageMimeType={resultMimeType}
-            error={error}
-            onContinueEdit={uiMode === 'pin' ? handleContinueEdit : undefined}
-          />
+          <div id="wedding-result" className="scroll-mt-6">
+            <ResultPanel history={history} error={error} onContinueEdit={handleContinueEdit} isGenerating={isGenerating} />
+          </div>
             </>
           )}
         </div>
@@ -427,6 +423,10 @@ export default function HomePage() {
       </footer>
     </div>
   );
+}
+
+function scrollAfterRender(id: string) {
+  requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
 }
 
 function HeartIcon({ className }: { className?: string }) {

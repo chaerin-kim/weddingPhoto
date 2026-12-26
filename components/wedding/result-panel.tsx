@@ -1,67 +1,80 @@
 'use client';
 
+import Image from 'next/image';
 import { downloadBase64Image } from '@/lib/download';
+import type { EditHistory } from '@/lib/use-edit-history';
 
 interface ResultPanelProps {
-  imageBase64: string | null;
-  imageMimeType?: string;
+  history: EditHistory;
   error: string | null;
-  onContinueEdit?: () => void;
+  onContinueEdit: () => void;
+  isGenerating?: boolean;
+  demo?: boolean;
 }
 
-export function ResultPanel({ imageBase64, imageMimeType = 'image/png', error, onContinueEdit }: ResultPanelProps) {
-  if (!imageBase64 && !error) return null;
+const secondaryButton = 'rounded-lg border border-stone-300 px-3 py-2 text-sm font-medium text-stone-700 hover:border-wine-700 hover:text-wine-700 focus-visible:outline-wine-700 disabled:opacity-40 disabled:hover:border-stone-300 disabled:hover:text-stone-700';
+
+export function ResultPanel({ history, error, onContinueEdit, isGenerating, demo }: ResultPanelProps) {
+  const { selected, versions, previous, next, select } = history;
+  if (!selected && !error) return null;
 
   return (
-    <div className="rounded-sm border border-black/10 bg-white p-7 sm:p-8">
-      <h3 className="mb-5 text-center font-display text-xl font-semibold text-stone-900">
-        완성된 웨딩 화보
-      </h3>
+    <section className="space-y-5 rounded-2xl border border-stone-200 bg-white p-5 shadow-card sm:p-8">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-display text-2xl font-semibold text-stone-900">{demo ? '샘플 편집 결과' : '웨딩 화보 결과'}</h2>
+        {selected && <p aria-live="polite" className="text-sm font-medium text-wine-700">버전 {selected.id}</p>}
+      </div>
 
-      {error && (
-        <div className="rounded-sm border border-wine-200 bg-wine-50 p-4 text-sm text-wine-700">
-          {error}
-        </div>
-      )}
+      {error && <p role="alert" className="rounded-lg border border-wine-200 bg-wine-50 p-4 text-sm text-wine-800">{error}</p>}
 
-      {imageBase64 && (
-        <div className="space-y-5">
-          <div className="overflow-hidden rounded-sm border-8 border-black">
-            <img
-              src={`data:${imageMimeType};base64,${imageBase64}`}
-              alt="Generated wedding photo"
-              className="h-auto w-full"
-            />
+      {selected && (
+        <>
+          <div className="overflow-hidden rounded-xl bg-stone-100">
+            {/* The generated image has no predetermined aspect ratio. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`data:${selected.mimeType};base64,${selected.base64}`} alt="선택한 화보 결과" className="mx-auto block max-h-[36rem] max-w-full object-contain" />
           </div>
 
-          {onContinueEdit && (
-            <button
-              onClick={onContinueEdit}
-              className="w-full rounded-sm bg-wine-700 py-3 text-sm font-medium uppercase tracking-wide text-white transition-colors hover:bg-wine-800"
-              type="button"
-            >
+          <div className="grid gap-2 sm:grid-cols-2">
+            <button type="button" disabled={isGenerating} onClick={onContinueEdit} className="rounded-lg bg-wine-700 px-4 py-3 text-sm font-semibold text-white hover:bg-wine-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine-700 disabled:opacity-50">
               이 결과로 계속 수정하기
             </button>
-          )}
-
-          <div className="flex gap-3">
-            <button
-              onClick={() => downloadBase64Image(imageBase64)}
-              className="flex-1 rounded-sm bg-black py-3 text-sm font-medium uppercase tracking-wide text-white transition-colors hover:bg-wine-800"
-              type="button"
-            >
-              다운로드
-            </button>
-            <button
-              onClick={() => window.location.reload()}
-              className="flex-1 rounded-sm border border-black py-3 text-sm font-medium uppercase tracking-wide text-black transition-colors hover:bg-black hover:text-white"
-              type="button"
-            >
-              다시 만들기
+            <button type="button" onClick={() => downloadBase64Image(selected.base64, selected.mimeType)} className={secondaryButton}>
+              사진 다운로드
             </button>
           </div>
-        </div>
+
+          {versions.length > 1 && (
+            <section aria-label="편집 이력" className="space-y-3 border-t border-stone-200 pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-stone-800">편집 이력</h3>
+                <div className="flex gap-2">
+                  <button type="button" disabled={!previous} onClick={() => previous && select(previous.id)} className={secondaryButton}>← 이전 결과</button>
+                  <button type="button" disabled={!next} onClick={() => next && select(next.id)} className={secondaryButton}>다음 결과 →</button>
+                </div>
+              </div>
+              <ul className="flex gap-2 overflow-x-auto p-1">
+                {versions.map((version) => (
+                  <li key={version.id} className="shrink-0">
+                    <button
+                      type="button"
+                      aria-pressed={version.id === selected.id}
+                      onClick={() => select(version.id)}
+                      className={`space-y-1 rounded-lg border p-1.5 text-xs focus-visible:outline-wine-700 ${
+                        version.id === selected.id ? 'border-wine-700 bg-wine-50 font-semibold text-wine-800' : 'border-stone-200 text-stone-600 hover:border-wine-300'
+                      }`}
+                    >
+                      <Image unoptimized src={`data:${version.mimeType};base64,${version.base64}`} alt="" width={52} height={60} className="h-[60px] w-[52px] rounded object-cover" />
+                      <span className="block">버전 {version.id}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-stone-600">최근 8개 결과가 이 탭에 보관돼요.</p>
+            </section>
+          )}
+        </>
       )}
-    </div>
+    </section>
   );
 }
