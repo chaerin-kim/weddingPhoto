@@ -1,21 +1,25 @@
 'use client';
 
-import { useState } from 'react';
+import { useImperativeHandle, useState, type Ref } from 'react';
 import { loadImage } from '@/lib/composite';
 import { closestPortraitRatio, MAKEUP_STYLES, PORTRAIT_EXPRESSIONS, PORTRAIT_PROMPT_LIMIT, RETOUCH_LEVELS } from '@/lib/portrait';
 import type { PhotoResult } from '@/lib/use-edit-history';
 import { COUPLE_STUDIO_MOODS, WEDDING_SAMPLES } from '@/lib/wedding-samples';
+import type { BoardAction } from '@/lib/wedding-board';
 import type { GeneratePortraitRequest, GenerateWeddingResponse, MakeupStyle, PortraitExpression, PortraitSubjectCount, RetouchLevel } from '@/types/wedding';
 import { GenerateButton } from './generate-button';
 import { UploadCard } from './upload-card';
 import { WeddingSamplePicker, type WeddingSampleMode } from './wedding-sample-picker';
 
 interface PortraitStudioProps {
+  ref?: Ref<PortraitStudioHandle>;
   isGenerating: boolean;
   onGeneratingChange: (generating: boolean) => void;
   onError: (message: string | null) => void;
   onResult: (result: PhotoResult) => void;
 }
+
+export type PortraitStudioHandle = { startFromBoard: (action: BoardAction) => void };
 
 function choiceClass(selected: boolean) {
   return `rounded-lg border px-2.5 py-2.5 text-sm focus-visible:outline-wine-700 ${
@@ -23,7 +27,7 @@ function choiceClass(selected: boolean) {
   }`;
 }
 
-export function PortraitStudio({ isGenerating, onGeneratingChange, onError, onResult }: PortraitStudioProps) {
+export function PortraitStudio({ ref, isGenerating, onGeneratingChange, onError, onResult }: PortraitStudioProps) {
   const [mode, setMode] = useState<'studio' | 'retouch'>('studio');
   const [sampleModes, setSampleModes] = useState<Record<PortraitSubjectCount, WeddingSampleMode>>({ 1: 'gallery', 2: 'mood' });
   const [subjectCount, setSubjectCount] = useState<PortraitSubjectCount>(2);
@@ -37,6 +41,25 @@ export function PortraitStudio({ isGenerating, onGeneratingChange, onError, onRe
   const [retouch, setRetouch] = useState<RetouchLevel>('light');
   const [expression, setExpression] = useState<PortraitExpression>('keep');
   const [editingPrompt, setEditingPrompt] = useState('');
+  useImperativeHandle(ref, () => ({
+    startFromBoard(action) {
+      setMode('studio');
+      if (action.kind === 'sample') {
+        setSubjectCount(action.people);
+        setSampleModes((current) => ({ ...current, [action.people]: 'gallery' }));
+        setSampleIds((current) => ({ ...current, [action.people]: action.id }));
+      } else {
+        setSubjectCount(2);
+        setSampleModes((current) => ({ ...current, 2: 'mood' }));
+        setMoodId(action.id);
+        setEditingPrompt((current) => {
+          if (current.includes(action.prompt)) return current;
+          const combined = [current.trim(), action.prompt].filter(Boolean).join('\n');
+          return combined.length <= PORTRAIT_PROMPT_LIMIT ? combined : current;
+        });
+      }
+    },
+  }), []);
   const isStudio = mode === 'studio';
   const isCouple = isStudio && subjectCount === 2;
   const sampleMode = sampleModes[subjectCount];
@@ -113,7 +136,7 @@ export function PortraitStudio({ isGenerating, onGeneratingChange, onError, onRe
   return (
     <section className="overflow-hidden rounded-2xl border border-[#e2dacd] bg-[#fffefa] shadow-[0_14px_32px_-28px_#54403355]">
       <div className="border-b border-[#e7dfd2] bg-[#fcf8f0] px-5 py-6 sm:px-8">
-        <h2 className="font-display text-2xl font-semibold text-stone-900">웨딩 화보 스튜디오</h2>
+        <h2 id="portrait-studio-heading" tabIndex={-1} className="font-display text-2xl font-semibold text-stone-900">웨딩 화보 스튜디오</h2>
         <p className="mt-2 text-sm leading-relaxed text-stone-600">촬영 무드나 참고 사진을 골라 화보를 만들고, 원하는 표정과 메이크업을 더해보세요.</p>
       </div>
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { UploadCard } from '@/components/wedding/upload-card';
 import { DressSelector } from '@/components/wedding/dress-selector';
 import { PromptInput } from '@/components/wedding/prompt-input';
@@ -8,7 +8,9 @@ import { GenerateButton } from '@/components/wedding/generate-button';
 import { ResultPanel } from '@/components/wedding/result-panel';
 import { PinAnnotator } from '@/components/wedding/pin-annotator';
 import { DemoEditor } from '@/components/wedding/demo-editor';
-import { PortraitStudio } from '@/components/wedding/portrait-studio';
+import { PortraitStudio, type PortraitStudioHandle } from '@/components/wedding/portrait-studio';
+import { WeddingBoard } from '@/components/wedding/wedding-board';
+import type { BoardAction } from '@/lib/wedding-board';
 import { useEditHistory } from '@/lib/use-edit-history';
 import { compositeWithMasks, loadImage, maskToBlackWhiteDataUrl } from '@/lib/composite';
 import {
@@ -41,6 +43,9 @@ const BLEND_OPTIONS: { id: BlendMode; label: string; description: string }[] = [
 ];
 
 export default function HomePage() {
+  const [activeView, setActiveView] = useState<'board' | 'studio'>('board');
+  const portrait = useRef<PortraitStudioHandle>(null);
+  const boardScroll = useRef(0);
   const [uiMode, setUiMode] = useState<'studio' | 'simple' | 'pin' | 'demo'>('studio');
   const [hasOpenedDemo, setHasOpenedDemo] = useState(false);
 
@@ -59,6 +64,26 @@ export default function HomePage() {
   const history = useEditHistory();
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  function showBoard() {
+    const position = activeView === 'studio' ? boardScroll.current : 0;
+    setActiveView('board');
+    requestAnimationFrame(() => window.scrollTo({ top: position }));
+  }
+
+  function showStudio(action?: BoardAction) {
+    if (activeView === 'board') boardScroll.current = window.scrollY;
+    if (action) {
+      portrait.current?.startFromBoard(action);
+      setUiMode('studio');
+      setError(null);
+    }
+    setActiveView('studio');
+    requestAnimationFrame(() => {
+      if (action) document.getElementById('portrait-studio-heading')?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0 });
+    });
+  }
 
   const handleGenerate = async () => {
     setError(null);
@@ -215,23 +240,21 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f5f0e6]">
-      <header className="border-b border-[#d8cbb7] bg-gradient-to-br from-[#fbf8f1] via-[#f3ebdc] to-[#e5d8c3] px-5 sm:px-8">
-        <div className="mx-auto max-w-3xl pb-8 pt-7 sm:pb-11 sm:pt-9">
-          <p className="border-b border-[#cdbda5] pb-4 font-display text-sm text-[#62503d] sm:pb-5">Wedding Studio</p>
-          <div className="pt-5 sm:grid sm:grid-cols-[1.35fr_1fr] sm:items-end sm:gap-8 sm:pt-8">
-            <h1 className="font-display text-[2.3rem] font-semibold leading-[1.22] tracking-tight text-[#30261d] sm:text-[3.3rem]">
-              빛과 분위기를 담은<br />웨딩 화보
-            </h1>
-            <p className="mt-3 max-w-xs text-sm leading-relaxed text-[#645443] sm:mt-0 sm:pb-1 sm:text-base">
-              실제 웨딩 촬영에서 고른 구도와 조명을, 두 사람의 사진으로 만나보세요.
-            </p>
-          </div>
+    <div className="min-h-screen bg-[#f8f5ef]">
+      <header className="sticky top-0 z-30 border-b border-[#e7ded3] bg-[#f8f5ef]/95 px-4 backdrop-blur sm:px-7 lg:px-10">
+        <div className="mx-auto flex min-h-16 max-w-[1440px] items-center justify-between gap-2">
+          <button type="button" onClick={showBoard} className="shrink-0 font-display text-lg font-semibold tracking-tight text-[#46312d] focus-visible:outline-[#82595c] sm:text-xl">웨딩 아카이브</button>
+          <nav aria-label="앱 화면" className="flex flex-wrap justify-end gap-1.5 sm:gap-2">
+            <button type="button" aria-current={activeView === 'board' ? 'page' : undefined} onClick={showBoard} className={`rounded-full px-3 py-2 text-xs font-semibold text-[#61473e] focus-visible:outline-[#82595c] sm:text-sm ${activeView === 'board' ? 'bg-[#eee3d8]' : 'hover:bg-[#eee3d8]'}`}>무드보드</button>
+            <button type="button" aria-current={activeView === 'studio' ? 'page' : undefined} onClick={() => showStudio()} className="rounded-full bg-[#774b47] px-3 py-2 text-xs font-semibold text-white hover:bg-[#633a39] focus-visible:outline-[#82595c] sm:px-4 sm:text-sm">화보 만들기</button>
+          </nav>
         </div>
       </header>
 
+      <div hidden={activeView !== 'board'}><WeddingBoard onCreate={showStudio} isGenerating={isGenerating} /></div>
+
       {/* Main Content */}
-      <main className="px-4 py-5 sm:px-8 sm:py-8">
+      <main hidden={activeView !== 'studio'} className="px-4 py-5 sm:px-8 sm:py-8">
         <div className="mx-auto max-w-3xl space-y-5">
           {/* Mode Tabs */}
           <div role="group" aria-label="편집 모드" className="grid grid-cols-2 gap-1.5 rounded-xl border border-[#ded4c4] bg-[#fcf9f3] p-1.5 sm:flex">
@@ -279,6 +302,7 @@ export default function HomePage() {
           {hasOpenedDemo && <div hidden={uiMode !== 'demo'}><DemoEditor /></div>}
           <div hidden={uiMode !== 'studio'}>
             <PortraitStudio
+              ref={portrait}
               isGenerating={isGenerating}
               onGeneratingChange={setIsGenerating}
               onError={(message) => {

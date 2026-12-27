@@ -1,0 +1,185 @@
+'use client';
+
+import Image from 'next/image';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { BOARD_CATEGORIES, WEDDING_BOARD, type BoardAction, type BoardCategory, type BoardItem } from '@/lib/wedding-board';
+
+const FAVORITES_KEY = 'wedding-archive:saved';
+const FAVORITES_CHANGED = 'wedding-archive:saved-change';
+const EMPTY = '[]';
+
+function readSaved() {
+  try {
+    return window.localStorage.getItem(FAVORITES_KEY) || EMPTY;
+  } catch {
+    return EMPTY;
+  }
+}
+
+function subscribeSaved(notify: () => void) {
+  window.addEventListener('storage', notify);
+  window.addEventListener(FAVORITES_CHANGED, notify);
+  return () => {
+    window.removeEventListener('storage', notify);
+    window.removeEventListener(FAVORITES_CHANGED, notify);
+  };
+}
+
+function readIds(raw: string): string[] {
+  try {
+    const ids: unknown = JSON.parse(raw);
+    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#82595c]';
+
+function SaveButton({ item, saved, toggle }: { item: BoardItem; saved: boolean; toggle: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-pressed={saved}
+      aria-label={`${item.title} ${saved ? '저장 취소' : '저장'}`}
+      className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border text-2xl leading-none transition-colors ${focusRing} ${
+        saved ? 'border-[#d4aeb0] bg-[#f6e9e8] text-[#85484d]' : 'border-[#e6ddd0] bg-[#fffdf9] text-[#6a514c] hover:bg-[#f6ece8]'
+      }`}
+    >
+      <span aria-hidden="true">{saved ? '♥' : '♡'}</span>
+    </button>
+  );
+}
+
+export function WeddingBoard({ onCreate, isGenerating }: { onCreate: (action: BoardAction) => void; isGenerating: boolean }) {
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<BoardCategory>('all');
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [openItem, setOpenItem] = useState<BoardItem | null>(null);
+  const [saveError, setSaveError] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const savedIds = readIds(useSyncExternalStore(subscribeSaved, readSaved, () => EMPTY));
+  const saved = new Set(savedIds);
+  const savedCount = WEDDING_BOARD.filter(({ id }) => saved.has(id)).length;
+  const words = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+  const items = WEDDING_BOARD.filter((item) => {
+    const wordsToMatch = `${item.title} ${item.description} ${item.tags}`.toLocaleLowerCase();
+    return (category === 'all' || item.category === category)
+      && (!savedOnly || saved.has(item.id))
+      && words.every((word) => wordsToMatch.includes(word));
+  });
+
+  useEffect(() => {
+    if (openItem && dialog.current && !dialog.current.open) dialog.current.showModal();
+  }, [openItem]);
+
+  function toggleSaved(id: string) {
+    const current = new Set(readIds(readSaved()));
+    if (current.has(id)) current.delete(id);
+    else current.add(id);
+    try {
+      window.localStorage.setItem(FAVORITES_KEY, JSON.stringify([...current]));
+      window.dispatchEvent(new Event(FAVORITES_CHANGED));
+      setSaveError(false);
+    } catch {
+      setSaveError(true);
+    }
+  }
+
+  function clearFilters() {
+    setQuery('');
+    setCategory('all');
+    setSavedOnly(false);
+  }
+
+  return (
+    <main id="wedding-board" className="mx-auto max-w-[1520px] px-4 pb-12 pt-7 sm:px-7 sm:pt-10 lg:px-10">
+      <div className="flex flex-wrap items-end justify-between gap-5 border-b border-[#e6ddd0] pb-5">
+        <div>
+          <h1 className="font-display text-4xl font-semibold tracking-[-0.055em] text-[#352824] sm:text-5xl">웨딩 무드보드</h1>
+          <p className="mt-2.5 text-sm leading-relaxed text-[#6f6058] sm:text-base">마음에 드는 화보와 디테일을 모아, 원하는 분위기부터 찾아보세요.</p>
+        </div>
+        <div className="flex gap-1 rounded-full border border-[#e4d9ce] bg-[#fffdf9] p-1" role="group" aria-label="보드 보기">
+          <button type="button" aria-pressed={!savedOnly} onClick={() => setSavedOnly(false)} className={`rounded-full px-3.5 py-2 text-xs font-semibold sm:text-sm ${focusRing} ${!savedOnly ? 'bg-[#483834] text-white' : 'text-[#6b5550]'}`}>둘러보기</button>
+          <button type="button" aria-pressed={savedOnly} onClick={() => setSavedOnly(true)} className={`rounded-full px-3.5 py-2 text-xs font-semibold sm:text-sm ${focusRing} ${savedOnly ? 'bg-[#483834] text-white' : 'text-[#6b5550]'}`}>저장한 사진 {savedCount}</button>
+        </div>
+      </div>
+
+      <div className="grid gap-3 py-4 lg:grid-cols-[minmax(280px,360px)_1fr]">
+        <div className="relative">
+          <label htmlFor="board-search" className="sr-only">무드보드 검색</label>
+          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-lg text-[#78645c]">⌕</span>
+          <input id="board-search" type="search" value={query} onChange={(event) => setQuery(event.currentTarget.value)} placeholder="커플, 자연광, 부케 검색" className={`h-11 w-full rounded-xl border border-[#e4d9ce] bg-white/80 pl-10 pr-3 text-base text-[#3c302b] placeholder:text-[#81736a] sm:text-sm ${focusRing}`} />
+        </div>
+        <div role="group" aria-label="무드보드 카테고리" className="flex flex-wrap items-center gap-2 lg:justify-end">
+          {BOARD_CATEGORIES.map(({ id, label }) => (
+            <button key={id} type="button" aria-pressed={category === id} onClick={() => setCategory(id)} className={`rounded-full border px-3 py-2 text-xs font-medium sm:px-3.5 sm:text-sm ${focusRing} ${category === id ? 'border-[#d4b6ac] bg-[#f1e3dd] text-[#61423d]' : 'border-[#e6ddd0] bg-[#fffdf9] text-[#655750] hover:bg-[#f5eee6]'}`}>{label}</button>
+          ))}
+        </div>
+      </div>
+
+      {saveError && <p role="alert" className="mb-3 text-sm text-wine-800">브라우저 저장 공간을 사용할 수 없습니다.</p>}
+      {items.length ? (
+        <ul aria-label="웨딩 사진 보드" className="columns-2 gap-3 sm:columns-3 sm:gap-4 lg:columns-4 xl:columns-5">
+          {items.map((item) => (
+            <li key={item.id} className="mb-4 break-inside-avoid sm:mb-5">
+              <button type="button" onClick={() => setOpenItem(item)} aria-label={`${item.title} 사진 보기`} className={`group relative block w-full overflow-hidden rounded-2xl bg-[#eee7df] text-left ${focusRing}`} style={{ aspectRatio: item.ratio }}>
+                <Image src={item.image} alt={item.title} fill sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" className="object-cover object-[50%_26%] transition-transform duration-300 motion-safe:group-hover:scale-[1.035]" />
+              </button>
+              <div className="flex min-w-0 items-start justify-between gap-1.5 px-0.5 pt-2">
+                <div className="min-w-0 pt-1">
+                  <h2 className="break-keep text-sm font-semibold leading-snug text-[#352824]">{item.title}</h2>
+                  <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-[#776660]">{item.description}</p>
+                </div>
+                <SaveButton item={item} saved={saved.has(item.id)} toggle={() => toggleSaved(item.id)} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="rounded-2xl border border-dashed border-[#dcccbe] bg-white/50 px-5 py-12 text-center">
+          <p role="status" className="text-sm text-stone-700">{savedOnly && savedCount === 0 ? '아직 저장한 사진이 없어요.' : '조건에 맞는 사진이 없어요.'}</p>
+          <button type="button" onClick={clearFilters} className={`mt-3 rounded-full border border-[#dfd2c4] px-4 py-2 text-sm font-medium text-[#644b42] ${focusRing}`}>전체 사진 보기</button>
+        </div>
+      )}
+
+      <dialog
+        ref={dialog}
+        aria-labelledby="board-photo-heading"
+        onClose={() => setOpenItem(null)}
+        onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}
+        className="w-[calc(100%-2rem)] max-w-4xl overflow-y-auto rounded-2xl bg-[#fffdf9] p-0 text-[#382c27] shadow-2xl backdrop:bg-[#211813]/65"
+      >
+        {openItem && (
+          <div className="relative grid overflow-hidden sm:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+            <button type="button" autoFocus onClick={() => dialog.current?.close()} aria-label="사진 닫기" className={`absolute right-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-full border border-[#e4d8cf] bg-[#fffdf9] text-2xl leading-none text-[#594039] ${focusRing}`}>×</button>
+            <div className="relative h-[46svh] min-h-56 bg-[#f0e9e1] sm:h-[65svh]">
+              <Image src={openItem.image} alt={openItem.title} fill sizes="(min-width: 640px) 52vw, 95vw" className="object-contain" />
+            </div>
+            <div className="flex flex-col justify-center gap-4 p-5 sm:p-8">
+              <h2 id="board-photo-heading" className="font-display text-3xl font-semibold tracking-tight">{openItem.title}</h2>
+              <p className="text-sm leading-relaxed text-[#6f6058]">{openItem.description}</p>
+              {openItem.generated && <p className="text-xs text-[#6f6058]">AI 화보 샘플</p>}
+              {openItem.credit && <a href={openItem.credit.url} target="_blank" rel="noreferrer" className={`w-fit text-xs font-medium text-[#845956] underline underline-offset-4 ${focusRing}`}>{openItem.credit.name} ↗</a>}
+              {saveError && <p role="alert" className="text-sm text-wine-800">브라우저에 사진을 저장하지 못했어요.</p>}
+              <div className="flex flex-wrap items-center gap-2">
+                {openItem.action && (
+                  <button type="button" disabled={isGenerating} onClick={() => {
+                    const action = openItem.action;
+                    if (!action) return;
+                    dialog.current?.close();
+                    onCreate(action);
+                  }} className={`rounded-full bg-[#774b47] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#633a39] disabled:opacity-50 ${focusRing}`}>
+                    {isGenerating ? '화보 제작 중…' : openItem.action.kind === 'sample' ? '이 사진으로 만들기' : '이 분위기로 만들기'}
+                  </button>
+                )}
+                <SaveButton item={openItem} saved={saved.has(openItem.id)} toggle={() => toggleSaved(openItem.id)} />
+              </div>
+            </div>
+          </div>
+        )}
+      </dialog>
+    </main>
+  );
+}
