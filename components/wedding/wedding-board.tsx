@@ -52,7 +52,7 @@ function SaveButton({ item, saved, toggle }: { item: BoardItem; saved: boolean; 
       aria-pressed={saved}
       aria-label={`${item.title} ${saved ? '저장 취소' : '저장'}`}
       className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border text-2xl leading-none transition-colors ${focusRing} ${
-        saved ? 'border-archive-rose bg-archive-blush text-archive-rose-ink' : 'border-archive-line bg-archive-paper text-archive-ink hover:bg-archive-petal'
+        saved ? 'border-archive-rose bg-archive-blush text-archive-rose-ink' : 'border-white/70 bg-archive-paper/95 text-archive-ink hover:bg-archive-petal'
       }`}
     >
       <span aria-hidden="true">{saved ? '♥' : '♡'}</span>
@@ -102,28 +102,27 @@ export function WeddingBoard({ onCreate, isGenerating }: { onCreate: (action: Bo
   }
 
   return (
-    <main id="wedding-board" className="mx-auto max-w-[1520px] px-4 pb-12 pt-7 sm:px-7 sm:pt-10 lg:px-10">
-      <div className="flex flex-wrap items-end justify-between gap-5 border-b border-archive-line pb-5">
-        <div>
-          <h1 className="font-display text-4xl font-semibold tracking-[-0.055em] text-archive-ink sm:text-5xl">웨딩 무드보드</h1>
-          <p className="mt-2.5 text-sm leading-relaxed text-archive-muted sm:text-base">마음에 드는 화보와 디테일을 모아, 원하는 분위기부터 찾아보세요.</p>
+    <main id="wedding-board" className="mx-auto max-w-[1680px] px-4 pb-12 pt-4 sm:px-7 sm:pt-6 lg:px-10">
+      <div className="mb-5 space-y-4 rounded-[1.5rem] border border-archive-line/60 bg-[linear-gradient(115deg,#f7c8d36b_0%,#fffcf7_43%,#d8cae87a_72%,#c9e1f0ad_100%)] p-4 sm:space-y-5 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-display text-3xl font-semibold tracking-[-0.055em] text-archive-ink sm:text-4xl">웨딩 무드보드</h1>
+          <div className="flex gap-1 rounded-full border border-white/80 bg-white/60 p-1" role="group" aria-label="보드 보기">
+            <button type="button" aria-pressed={!savedOnly} onClick={() => setSavedOnly(false)} className={`rounded-full px-3 py-2 text-xs font-semibold sm:text-sm ${focusRing} ${!savedOnly ? 'bg-archive-ink text-white' : 'text-archive-muted'}`}>둘러보기</button>
+            <button type="button" aria-pressed={savedOnly} onClick={() => setSavedOnly(true)} className={`rounded-full px-3 py-2 text-xs font-semibold sm:text-sm ${focusRing} ${savedOnly ? 'bg-archive-ink text-white' : 'text-archive-muted'}`}>저장한 사진 {savedCount}</button>
+          </div>
         </div>
-        <div className="flex gap-1 rounded-full border border-archive-line bg-archive-paper p-1" role="group" aria-label="보드 보기">
-          <button type="button" aria-pressed={!savedOnly} onClick={() => setSavedOnly(false)} className={`rounded-full px-3.5 py-2 text-xs font-semibold sm:text-sm ${focusRing} ${!savedOnly ? 'bg-archive-ink text-white' : 'text-archive-muted'}`}>둘러보기</button>
-          <button type="button" aria-pressed={savedOnly} onClick={() => setSavedOnly(true)} className={`rounded-full px-3.5 py-2 text-xs font-semibold sm:text-sm ${focusRing} ${savedOnly ? 'bg-archive-ink text-white' : 'text-archive-muted'}`}>저장한 사진 {savedCount}</button>
-        </div>
-      </div>
 
-      <div className="grid gap-3 py-4 lg:grid-cols-[minmax(280px,360px)_1fr]">
-        <div className="relative">
-          <label htmlFor="board-search" className="sr-only">무드보드 검색</label>
-          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-lg text-archive-muted">⌕</span>
-          <input id="board-search" type="search" value={query} onChange={(event) => setQuery(event.currentTarget.value)} placeholder="커플, 자연광, 부케 검색" className={`h-11 w-full rounded-xl border border-archive-line bg-archive-cream/55 pl-10 pr-3 text-base text-archive-ink placeholder:text-archive-muted sm:text-sm ${focusRing}`} />
-        </div>
-        <div role="group" aria-label="무드보드 카테고리" className="flex flex-wrap items-center gap-2 lg:justify-end">
-          {BOARD_CATEGORIES.map(({ id, label }) => (
-            <button key={id} type="button" aria-pressed={category === id} onClick={() => setCategory(id)} className={`rounded-full border px-3 py-2 text-xs font-medium sm:px-3.5 sm:text-sm ${focusRing} ${category === id ? filterColors[id] : 'border-archive-line bg-archive-paper text-archive-muted hover:bg-archive-frost'}`}>{label}</button>
-          ))}
+        <div className="grid gap-3 lg:grid-cols-[minmax(240px,360px)_1fr]">
+          <div className="relative">
+            <label htmlFor="board-search" className="sr-only">무드보드 검색</label>
+            <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-lg text-archive-muted">⌕</span>
+            <input id="board-search" type="search" value={query} onChange={(event) => setQuery(event.currentTarget.value)} placeholder="커플, 자연광, 부케 검색" className={`h-11 w-full rounded-full border border-archive-line/70 bg-white/80 pl-10 pr-3 text-base text-archive-ink placeholder:text-archive-muted sm:text-sm ${focusRing}`} />
+          </div>
+          <div role="group" aria-label="무드보드 카테고리" className="flex flex-wrap items-center gap-2 lg:justify-end">
+            {BOARD_CATEGORIES.map(({ id, label }) => (
+              <button key={id} type="button" aria-pressed={category === id} onClick={() => setCategory(id)} className={`rounded-full border px-3 py-2 text-xs font-medium sm:px-3.5 sm:text-sm ${focusRing} ${category === id ? filterColors[id] : 'border-archive-line bg-archive-paper text-archive-muted hover:bg-archive-frost'}`}>{label}</button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -132,15 +131,17 @@ export function WeddingBoard({ onCreate, isGenerating }: { onCreate: (action: Bo
         <ul aria-label="웨딩 사진 보드" className="columns-2 gap-3 sm:columns-3 sm:gap-4 lg:columns-4 xl:columns-5">
           {items.map((item) => (
             <li key={item.id} className="mb-4 break-inside-avoid sm:mb-5">
-              <button type="button" onClick={() => setOpenItem(item)} aria-label={`${item.title} 사진 보기`} className={`group relative block w-full overflow-hidden rounded-2xl bg-archive-frost text-left ${focusRing}`} style={{ aspectRatio: item.ratio }}>
-                <Image src={item.image} alt={item.title} fill sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" className="object-cover object-[50%_26%] transition-transform duration-300 motion-safe:group-hover:scale-[1.035]" />
-              </button>
-              <div className="flex min-w-0 items-start justify-between gap-1.5 px-0.5 pt-2">
-                <div className="min-w-0 pt-1">
-                  <h2 className="break-keep text-sm font-semibold leading-snug text-archive-ink">{item.title}</h2>
-                  <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-archive-muted">{item.description}</p>
+              <div className="relative">
+                <button type="button" onClick={() => setOpenItem(item)} aria-label={`${item.title} 사진 보기`} className={`group relative block w-full overflow-hidden rounded-xl bg-archive-frost text-left sm:rounded-2xl ${focusRing}`} style={{ aspectRatio: item.ratio }}>
+                  <Image src={item.image} alt={item.title} fill sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" className="object-cover object-[50%_26%] transition-transform duration-300 motion-safe:group-hover:scale-[1.035]" />
+                </button>
+                <div className="absolute right-2 top-2">
+                  <SaveButton item={item} saved={saved.has(item.id)} toggle={() => toggleSaved(item.id)} />
                 </div>
-                <SaveButton item={item} saved={saved.has(item.id)} toggle={() => toggleSaved(item.id)} />
+              </div>
+              <div className="px-0.5 pt-2">
+                <h2 className="break-keep text-sm font-semibold leading-snug text-archive-ink">{item.title}</h2>
+                <p className="mt-0.5 truncate text-xs leading-snug text-archive-muted">{item.description}</p>
               </div>
             </li>
           ))}

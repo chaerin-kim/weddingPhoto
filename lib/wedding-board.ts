@@ -28,8 +28,6 @@ export type BoardItem = {
   generated?: boolean;
 };
 
-const ratios = ['2/3', '3/4', '1/1', '2/3', '4/5'] as const;
-
 function portrait(id: (typeof WEDDING_SAMPLES)[number]['id'], ratio: string, tags: string): BoardItem {
   const sample = WEDDING_SAMPLES.find(({ id: candidate }) => candidate === id)!;
   return {
@@ -46,6 +44,8 @@ function portrait(id: (typeof WEDDING_SAMPLES)[number]['id'], ratio: string, tag
 }
 
 export const WEDDING_BOARD: readonly BoardItem[] = [
+  portrait('direct-flash', '4/5', '디지털카메라 플래시 클로즈업 미소'),
+  portrait('couple-flash', '4/5', '커플 디지털카메라 플래시 직광 미소 스냅'),
   portrait('couple-garden', '2/3', '신랑 신부 커플 정원 야외 자연광 베일 그린 필름'),
   {
     id: 'garden-tablescape', title: '정원의 테이블', description: '꽃을 중심으로 한 야외 테이블 세팅',
@@ -60,7 +60,6 @@ export const WEDDING_BOARD: readonly BoardItem[] = [
     credit: { name: 'Alexander Mass · Unsplash', url: 'https://unsplash.com/photos/a-formal-table-setting-with-floral-arrangements-and-candles-0-W_kNjD4KE' },
     action: { kind: 'mood', id: 'warm-veil', prompt: '따뜻한 촛불이 느껴지는 차분한 색감, 아이보리 린넨과 소박한 꽃 장식의 분위기를 더해주세요.' },
   },
-  portrait('couple-flash', '4/5', '커플 디지털카메라 플래시 직광 미소 스냅'),
   {
     id: 'silk-dress', title: '아이보리 새틴 머메이드', description: '드레스 · 매끈한 새틴과 긴 트레인',
     category: 'dress', image: '/dresses/dress-01.jpg', ratio: '2/3', tags: '드레스 실크 새틴 아이보리 머메이드',
@@ -73,12 +72,11 @@ export const WEDDING_BOARD: readonly BoardItem[] = [
     action: { kind: 'mood', id: 'soft-window', prompt: '블러시 핑크와 크림색의 부드러운 색감, 은은한 정원 장미 부케가 어울리는 분위기를 더해주세요.' },
   },
   ...([
-    ['couple-white', '커플 미니멀 스튜디오 흰 배경 전신'],
-    ['garden-film', '정원 야외 그린 꽃 부케 필름'],
-    ['direct-flash', '디지털카메라 플래시 클로즈업 미소'],
-    ['white-cyclorama', '화이트 스튜디오 전신 미니멀 실크 조명'],
-    ['city-elopement', '도심 야외 시티 거리 전신 스냅'],
-  ] as const).map(([id, tags], index) => portrait(id, ratios[index], tags)),
+    ['couple-white', '2/3', '커플 미니멀 스튜디오 흰 배경 전신'],
+    ['garden-film', '3/4', '정원 야외 그린 꽃 부케 필름'],
+    ['white-cyclorama', '2/3', '화이트 스튜디오 전신 미니멀 실크 조명'],
+    ['city-elopement', '4/5', '도심 야외 시티 거리 전신 스냅'],
+  ] as const).map(([id, ratio, tags]) => portrait(id, ratio, tags)),
   {
     id: 'lace-dress', title: '자수 레이스 드레스', description: '드레스 · 구조감 있는 라인과 디테일',
     category: 'dress', image: '/dresses/dress-03.jpg', ratio: '3/4', tags: '드레스 레이스 자수 웨딩 실루엣',
@@ -88,10 +86,5 @@ export const WEDDING_BOARD: readonly BoardItem[] = [
     category: 'details', image: '/wedding-board/reception-flowers.jpg', ratio: '3/4', tags: '꽃 플라워 리셉션 테이블 테이블웨어 화이트 디테일',
     credit: { name: 'Ben Atkins · Unsplash', url: 'https://unsplash.com/photos/a-beautifully-set-table-for-a-wedding-reception-zjJiX9txwRU' },
     action: { kind: 'mood', id: 'soft-window', prompt: '자연스러운 꽃 장식과 맑은 유리잔이 어우러진 가벼운 웨딩 리셉션의 분위기를 더해주세요.' },
-  },
-  {
-    id: 'veil-reference', title: '부드러운 베일 윤곽', description: '베일과 레이스를 가까이 본 인물 컷',
-    category: 'solo', image: '/wedding-samples/veil-portrait.jpg', ratio: '1/1', tags: '베일 클로즈업 헤어 메이크업 레이스',
-    credit: { name: 'Thuận Oanh · Pexels', url: 'https://www.pexels.com/photo/close-up-shot-of-a-beautiful-woman-in-white-wedding-veil-13632878/' },
   },
 ];

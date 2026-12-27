@@ -241,9 +241,9 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-archive-paper">
-      <header className="sticky top-0 z-30 border-b border-archive-line bg-archive-cream/95 px-4 backdrop-blur sm:px-7 lg:px-10">
+      <header className="sticky top-0 z-30 border-b border-archive-line/70 bg-archive-paper/95 px-4 backdrop-blur sm:px-7 lg:px-10">
         <div className="mx-auto flex min-h-16 max-w-[1440px] items-center justify-between gap-2">
-          <button type="button" onClick={showBoard} className="shrink-0 font-display text-lg font-semibold tracking-tight text-archive-ink focus-visible:outline-archive-rose-ink sm:text-xl">웨딩 아카이브</button>
+          <button type="button" onClick={showBoard} className="shrink-0 text-base font-semibold tracking-tight text-archive-ink focus-visible:outline-archive-rose-ink sm:text-lg">웨딩 아카이브</button>
           <nav aria-label="앱 화면" className="flex flex-wrap justify-end gap-1.5 sm:gap-2">
             <button type="button" aria-current={activeView === 'board' ? 'page' : undefined} onClick={showBoard} className={`rounded-full px-3 py-2 text-xs font-semibold text-archive-ink focus-visible:outline-archive-rose-ink sm:text-sm ${activeView === 'board' ? 'bg-archive-frost ring-1 ring-inset ring-archive-sky' : 'hover:bg-archive-frost'}`}>무드보드</button>
             <button type="button" aria-current={activeView === 'studio' ? 'page' : undefined} onClick={() => showStudio()} className="rounded-full bg-archive-ink px-3 py-2 text-xs font-semibold text-white hover:bg-archive-rose-ink focus-visible:outline-archive-rose-ink sm:px-4 sm:text-sm">화보 만들기</button>
@@ -437,7 +437,7 @@ export default function HomePage() {
         </div>
       </main>
 
-      <footer className="border-t border-archive-line bg-archive-cream px-4 py-7 text-center">
+      <footer className="border-t border-archive-line bg-archive-paper px-4 py-7 text-center">
         <p className="text-xs text-archive-muted">
           업로드된 사진은 화보 생성에만 사용됩니다
         </p>
