@@ -228,7 +228,7 @@ export default function HomePage() {
           <h1 className="mb-5 font-display text-4xl font-semibold leading-tight text-ivory sm:text-5xl">
             촬영 없이 만드는
             <br />
-            나만의 웨딩 화보
+            웨딩 화보
           </h1>
           <div className="mb-5 flex items-center justify-center gap-3">
             <span className="h-px w-12 bg-white/15" />
@@ -236,7 +236,7 @@ export default function HomePage() {
             <span className="h-px w-12 bg-white/15" />
           </div>
           <p className="text-base leading-relaxed text-white/50">
-            원하는 웨딩 샘플과 본인 사진으로 화보를 만들고,
+            원하는 샘플을 골라 1인 또는 커플 화보를 만들고,
             <br className="sm:hidden" /> 메이크업과 보정 스타일을 골라보세요.
           </p>
         </div>

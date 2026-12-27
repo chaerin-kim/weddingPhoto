@@ -34,8 +34,19 @@ export function ResultPanel({ history, error, onContinueEdit, isGenerating, demo
 
           {selected.identityReference && (
             <details className="rounded-lg border border-stone-200 px-4 py-3">
-              <summary className="cursor-pointer text-sm font-medium text-stone-700">본인 얼굴 사진 확인</summary>
-              <Image unoptimized src={selected.identityReference} alt="참고한 본인 사진" width={320} height={320} className="mt-3 h-auto max-h-64 w-auto max-w-full rounded-lg object-contain" />
+              <summary className="cursor-pointer text-sm font-medium text-stone-700">{selected.partnerIdentityReference ? '두 사람의 참고 사진 확인' : '본인 얼굴 사진 확인'}</summary>
+              <div className={selected.partnerIdentityReference ? 'mt-3 grid grid-cols-2 gap-3' : 'mt-3'}>
+                <div className="space-y-1">
+                  {selected.partnerIdentityReference && <p className="text-xs text-stone-600">왼쪽 인물</p>}
+                  <Image unoptimized src={selected.identityReference} alt={selected.partnerIdentityReference ? '왼쪽 인물 참고 사진' : '참고한 본인 사진'} width={320} height={320} className="h-auto max-h-64 w-auto max-w-full rounded-lg object-contain" />
+                </div>
+                {selected.partnerIdentityReference && (
+                  <div className="space-y-1">
+                    <p className="text-xs text-stone-600">오른쪽 인물</p>
+                    <Image unoptimized src={selected.partnerIdentityReference} alt="오른쪽 인물 참고 사진" width={320} height={320} className="h-auto max-h-64 w-auto max-w-full rounded-lg object-contain" />
+                  </div>
+                )}
+              </div>
             </details>
           )}
 

@@ -113,21 +113,41 @@ async function handlePortraitRequest(body: GeneratePortraitRequest) {
   const editingPrompt = body.editingPrompt?.trim();
 
   const parts: Array<string | ImageInput> = [];
+  let isCouple = false;
   if (body.mode === 'studio') {
     const preset = WEDDING_SAMPLES.find(({ id }) => id === body.samplePresetId);
     if (body.samplePresetId !== undefined && !preset) return invalid('선택한 웨딩 샘플을 다시 골라주세요.');
+    const subjectCount = body.subjectCount ?? preset?.people ?? 1;
+    if ((subjectCount !== 1 && subjectCount !== 2) || (preset && preset.people !== subjectCount)) {
+      return invalid('선택한 샘플과 촬영 인원이 일치하지 않습니다.');
+    }
     const sample = preset ? await localImageToPart(preset.imageUrl) : base64ToPart(body.sampleImageBase64);
     if (!sample) return invalid('웨딩 샘플 사진을 올려주세요.');
-    parts.push(
-      'IMAGE 1 — WEDDING SAMPLE. Use this single-person photo as the composition guide. Closely match the camera angle, framing, subject placement, head angle, gaze, pose, dress silhouette and fabric, scene, lighting and color palette. The sample model supplies the pose and styling only.',
-      sample,
-      'IMAGE 2 — SUBJECT IDENTITY. This is the person who must appear in the wedding portrait. Use this person’s facial features, complexion and distinctive marks and adapt their appearance to the sample pose and light. Exclude the sample model’s identity and the identity photo’s backdrop, clothes and pose.',
-      face,
-    );
-    if (body.alternateFaceImageBase64) {
-      const alternate = base64ToPart(body.alternateFaceImageBase64);
-      if (!alternate) return invalid('추가 얼굴 사진을 읽을 수 없습니다.');
-      parts.push('IMAGE 3 — SECOND ANGLE of the person in IMAGE 2. Use it for facial structure in the target angle.', alternate);
+    isCouple = subjectCount === 2;
+    if (isCouple) {
+      const partner = base64ToPart(body.partnerFaceImageBase64);
+      if (!partner) return invalid('오른쪽 인물의 얼굴 사진을 올려주세요.');
+      parts.push(
+        'IMAGE 1 — COUPLE WEDDING SAMPLE. Use this photo for the scene, framing, camera angle, lighting, wardrobe and two-person pose. Match each position as seen by the viewer, using the people below. The sample faces are excluded.',
+        sample,
+        'IMAGE 2 — LEFT PERSON. Use this person’s identity on the viewer’s left in IMAGE 1. Keep this person’s own facial features and complexion.',
+        face,
+        'IMAGE 3 — RIGHT PERSON. Use this person’s identity on the viewer’s right in IMAGE 1. Keep this person’s own facial features and complexion.',
+        partner,
+        'Include exactly these two people. Keep their identities distinct, their assigned positions fixed, and their spacing and interactions consistent with the sample. Use the identity photos for faces and skin tone; use the sample for wardrobe and composition.',
+      );
+    } else {
+      parts.push(
+        'IMAGE 1 — WEDDING SAMPLE. Use this single-person photo as the composition guide. Closely match the camera angle, framing, subject placement, head angle, gaze, pose, dress silhouette and fabric, scene, lighting and color palette. The sample model supplies the pose and styling only.',
+        sample,
+        'IMAGE 2 — SUBJECT IDENTITY. This is the person who must appear in the wedding portrait. Use this person’s facial features, complexion and distinctive marks and adapt their appearance to the sample pose and light. Exclude the sample model’s identity and the identity photo’s backdrop, clothes and pose.',
+        face,
+      );
+      if (body.alternateFaceImageBase64) {
+        const alternate = base64ToPart(body.alternateFaceImageBase64);
+        if (!alternate) return invalid('추가 얼굴 사진을 읽을 수 없습니다.');
+        parts.push('IMAGE 3 — SECOND ANGLE of the person in IMAGE 2. Use it for facial structure in the target angle.', alternate);
+      }
     }
   } else {
     parts.push(
@@ -144,8 +164,11 @@ async function handlePortraitRequest(body: GeneratePortraitRequest) {
   }
 
   parts.push(
-    MAKEUP_STYLES[body.makeup].instruction,
+    isCouple
+      ? `MAKEUP PRESET FOR THE LEFT PERSON ONLY: ${MAKEUP_STYLES[body.makeup].instruction} Preserve the right person’s existing makeup or bare-face appearance unless an explicit custom makeup request targets them.`
+      : MAKEUP_STYLES[body.makeup].instruction,
     RETOUCH_LEVELS[body.retouch].instruction,
+    ...(isCouple ? ['Apply the skin-retouch and expression settings individually to both subjects. Interpret left and right in custom requests from the viewer’s perspective.'] : []),
     `EXPRESSION: ${PORTRAIT_EXPRESSIONS[expression].instruction} Keep the head angle. Preserve the gaze unless the custom request explicitly changes it. Keep facial movement plausible and consistent with the reference subject.`,
   );
   if (editingPrompt) {
@@ -157,7 +180,7 @@ async function handlePortraitRequest(body: GeneratePortraitRequest) {
     );
   }
   parts.push(
-    'Preserve the subject’s facial geometry and identity, including jawline, face width, eyes, nose, mouth, age and skin tone. Do not reshape the face or body, enlarge eyes, bleach skin or erase identifying marks.',
+    'Preserve each subject’s facial geometry and identity, including jawline, face width, eyes, nose, mouth, age and skin tone. Do not reshape a face or body, enlarge eyes, bleach skin or erase identifying marks.',
     body.mode === 'studio'
       ? 'Render one photorealistic photograph with coherent lighting and realistic fabric, skin texture and hands.'
       : 'Return one photorealistic image with changes confined to the requested facial expression, gaze, makeup and skin retouch.',

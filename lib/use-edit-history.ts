@@ -6,6 +6,7 @@ export interface PhotoResult {
   source: string;
   sourceLabel?: string;
   identityReference?: string;
+  partnerIdentityReference?: string;
   base64: string;
   mimeType: string;
 }
