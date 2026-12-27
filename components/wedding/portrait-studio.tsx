@@ -4,7 +4,7 @@ import { useImperativeHandle, useState, type Ref } from 'react';
 import { loadImage } from '@/lib/composite';
 import { closestPortraitRatio, MAKEUP_STYLES, PORTRAIT_EXPRESSIONS, PORTRAIT_PROMPT_LIMIT, RETOUCH_LEVELS } from '@/lib/portrait';
 import type { PhotoResult } from '@/lib/use-edit-history';
-import { COUPLE_STUDIO_MOODS, WEDDING_SAMPLES } from '@/lib/wedding-samples';
+import { STUDIO_MOODS, WEDDING_SAMPLES } from '@/lib/wedding-samples';
 import type { BoardAction } from '@/lib/wedding-board';
 import type { GeneratePortraitRequest, GenerateWeddingResponse, MakeupStyle, PortraitExpression, PortraitSubjectCount, RetouchLevel } from '@/types/wedding';
 import { GenerateButton } from './generate-button';
@@ -29,9 +29,9 @@ function choiceClass(selected: boolean) {
 
 export function PortraitStudio({ ref, isGenerating, onGeneratingChange, onError, onResult }: PortraitStudioProps) {
   const [mode, setMode] = useState<'studio' | 'retouch'>('studio');
-  const [sampleModes, setSampleModes] = useState<Record<PortraitSubjectCount, WeddingSampleMode>>({ 1: 'gallery', 2: 'mood' });
+  const [sampleModes, setSampleModes] = useState<Record<PortraitSubjectCount, WeddingSampleMode>>({ 1: 'mood', 2: 'mood' });
   const [subjectCount, setSubjectCount] = useState<PortraitSubjectCount>(2);
-  const [moodId, setMoodId] = useState<string | null>(null);
+  const [moodIds, setMoodIds] = useState<Partial<Record<PortraitSubjectCount, string>>>({});
   const [sampleIds, setSampleIds] = useState<Partial<Record<PortraitSubjectCount, string>>>({});
   const [uploadedSamples, setUploadedSamples] = useState<Partial<Record<PortraitSubjectCount, string | null>>>({});
   const [face, setFace] = useState<string | null>(null);
@@ -49,12 +49,15 @@ export function PortraitStudio({ ref, isGenerating, onGeneratingChange, onError,
         setSampleModes((current) => ({ ...current, [action.people]: 'gallery' }));
         setSampleIds((current) => ({ ...current, [action.people]: action.id }));
       } else {
-        setSubjectCount(2);
-        setSampleModes((current) => ({ ...current, 2: 'mood' }));
-        setMoodId(action.id);
+        const people = action.people ?? 2;
+        setSubjectCount(people);
+        setSampleModes((current) => ({ ...current, [people]: 'mood' }));
+        setMoodIds((current) => ({ ...current, [people]: action.id }));
+        const prompt = action.prompt;
+        if (!prompt) return;
         setEditingPrompt((current) => {
-          if (current.includes(action.prompt)) return current;
-          const combined = [current.trim(), action.prompt].filter(Boolean).join('\n');
+          if (current.includes(prompt)) return current;
+          const combined = [current.trim(), prompt].filter(Boolean).join('\n');
           return combined.length <= PORTRAIT_PROMPT_LIMIT ? combined : current;
         });
       }
@@ -63,10 +66,11 @@ export function PortraitStudio({ ref, isGenerating, onGeneratingChange, onError,
   const isStudio = mode === 'studio';
   const isCouple = isStudio && subjectCount === 2;
   const sampleMode = sampleModes[subjectCount];
+  const moodId = moodIds[subjectCount] ?? null;
   const sampleId = sampleIds[subjectCount] ?? null;
   const uploadedSample = uploadedSamples[subjectCount] ?? null;
   const sample = sampleMode === 'gallery' ? WEDDING_SAMPLES.find(({ id }) => id === sampleId) : undefined;
-  const mood = isCouple && sampleMode === 'mood' ? COUPLE_STUDIO_MOODS.find(({ id }) => id === moodId) : undefined;
+  const mood = isStudio && sampleMode === 'mood' ? STUDIO_MOODS.find(({ id, people }) => id === moodId && people === subjectCount) : undefined;
   const studioSample = mood ? { studioMoodId: mood.id }
     : sample ? { samplePresetId: sample.id }
       : sampleMode === 'upload' && uploadedSample ? { sampleImageBase64: uploadedSample } : null;
@@ -74,7 +78,7 @@ export function PortraitStudio({ ref, isGenerating, onGeneratingChange, onError,
   const hasEdits = makeup !== 'none' || retouch !== 'none' || expression !== 'keep' || Boolean(editingPrompt.trim());
   const canGenerate = Boolean(face && (!isCouple || partnerFace) && (isStudio ? studioSample : hasEdits));
   const disabledReason = !studioSample && isStudio
-    ? (sampleMode === 'mood' ? '커플 촬영 무드를 골라주세요.' : '웨딩 샘플을 고르거나 업로드해주세요.')
+    ? (sampleMode === 'mood' ? '촬영 무드를 골라주세요.' : '웨딩 샘플을 고르거나 업로드해주세요.')
     : isCouple && (!face || !partnerFace)
       ? '샘플 속 왼쪽과 오른쪽에 사용할 얼굴 사진을 각각 올려주세요.'
       : !face
@@ -158,7 +162,7 @@ export function PortraitStudio({ ref, isGenerating, onGeneratingChange, onError,
             uploadedImage={uploadedSample}
             onUpload={(image) => setUploadedSamples((current) => ({ ...current, [subjectCount]: image }))}
             moodId={moodId}
-            onMoodChange={setMoodId}
+            onMoodChange={(id) => setMoodIds((current) => ({ ...current, [subjectCount]: id }))}
           />
         )}
         {isCouple ? (
@@ -186,7 +190,7 @@ export function PortraitStudio({ ref, isGenerating, onGeneratingChange, onError,
           <h3 id="expression-heading" className="text-sm font-semibold text-stone-800">표정</h3>
           <div role="group" aria-labelledby="expression-heading" className="grid grid-cols-3 gap-2">
             {(Object.keys(PORTRAIT_EXPRESSIONS) as PortraitExpression[]).map((value) => (
-              <button key={value} type="button" aria-pressed={expression === value} onClick={() => setExpression(value)} className={choiceClass(expression === value)}>{PORTRAIT_EXPRESSIONS[value].label}</button>
+              <button key={value} type="button" aria-pressed={expression === value} onClick={() => setExpression(value)} className={choiceClass(expression === value)}>{sampleMode === 'mood' && isStudio && value === 'keep' ? '무드에 맞춤' : PORTRAIT_EXPRESSIONS[value].label}</button>
             ))}
           </div>
           <div className="space-y-1.5">
@@ -225,7 +229,7 @@ export function PortraitStudio({ ref, isGenerating, onGeneratingChange, onError,
           <p className="text-xs text-stone-600">얼굴형과 이목구비는 유지하도록 요청하고, 피부 톤과 질감을 다듬어요.</p>
         </div>
 
-        <GenerateButton onClick={generate} isLoading={isGenerating} disabled={!canGenerate} label={isStudio ? (sampleMode === 'mood' ? '이 무드로 커플 화보 만들기' : '샘플 구도로 화보 만들기') : '메이크업·보정 적용하기'} loadingLabel="사진을 만드는 중…" />
+        <GenerateButton onClick={generate} isLoading={isGenerating} disabled={!canGenerate} label={isStudio ? (sampleMode === 'mood' ? '이 무드로 화보 만들기' : '샘플 구도로 화보 만들기') : '메이크업·보정 적용하기'} loadingLabel="사진을 만드는 중…" />
         {!canGenerate && <p className="text-center text-sm text-stone-600">{disabledReason}</p>}
       </fieldset>
     </section>

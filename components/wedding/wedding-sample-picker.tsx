@@ -29,9 +29,7 @@ export function WeddingSamplePicker({
   const selected = samples.find(({ id }) => id === selectedId);
   const gallery = useRef<HTMLDivElement>(null);
   const galleryId = useId();
-  const sourceOptions: [WeddingSampleMode, string][] = subjectCount === 2
-    ? [['mood', '스튜디오 무드'], ['gallery', 'AI 예시'], ['upload', '직접 올리기']]
-    : [['gallery', '추천 샘플'], ['upload', '직접 올리기']];
+  const sourceOptions: [WeddingSampleMode, string][] = [['mood', '스튜디오 무드'], ['gallery', 'AI 예시'], ['upload', '직접 올리기']];
 
   function moveGallery(direction: -1 | 1) {
     const strip = gallery.current;
@@ -71,8 +69,8 @@ export function WeddingSamplePicker({
 
       {mode === 'mood' ? (
         <>
-          <StudioMoodPicker value={moodId} onChange={onMoodChange} />
-          <StudioReferencePanel couple />
+          <StudioMoodPicker people={subjectCount} value={moodId} onChange={onMoodChange} />
+          {subjectCount === 2 && <StudioReferencePanel couple />}
         </>
       ) : mode === 'gallery' ? (
         <>

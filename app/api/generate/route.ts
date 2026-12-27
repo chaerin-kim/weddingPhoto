@@ -4,7 +4,7 @@ import { generateOpenAIImage, OpenAIImageError } from '@/lib/openai-image';
 import { buildPinPrompt, buildWeddingPrompt } from '@/lib/prompts';
 import { DRESS_PRESETS } from '@/lib/constants';
 import { MAKEUP_STYLES, PORTRAIT_EXPRESSIONS, PORTRAIT_PROMPT_LIMIT, PORTRAIT_RATIOS, RETOUCH_LEVELS } from '@/lib/portrait';
-import { COUPLE_STUDIO_MOODS, WEDDING_SAMPLES } from '@/lib/wedding-samples';
+import { STUDIO_MOODS, WEDDING_SAMPLES } from '@/lib/wedding-samples';
 import { GeneratePinRequest, GeneratePortraitRequest, GenerateRequestBody, GenerateWeddingResponse, StudioAspectRatio } from '@/types/wedding';
 import fs from 'fs/promises';
 import path from 'path';
@@ -111,26 +111,36 @@ async function handlePortraitRequest(body: GeneratePortraitRequest) {
     return invalid(`추가 요청은 ${PORTRAIT_PROMPT_LIMIT}자 이내로 입력해주세요.`);
   }
   const editingPrompt = body.editingPrompt?.trim();
-  const mood = body.mode === 'studio' ? COUPLE_STUDIO_MOODS.find(({ id }) => id === body.studioMoodId) : undefined;
+  const mood = body.mode === 'studio' ? STUDIO_MOODS.find(({ id }) => id === body.studioMoodId) : undefined;
 
   const parts: Array<string | ImageInput> = [];
   let isCouple = false;
   if (body.mode === 'studio' && body.studioMoodId !== undefined) {
-    if (!mood || body.subjectCount !== 2 || body.samplePresetId || body.sampleImageBase64) {
-      return invalid('커플 무드와 참고 사진 설정을 다시 확인해주세요.');
+    if (!mood || body.subjectCount !== mood.people || body.samplePresetId || body.sampleImageBase64) {
+      return invalid('촬영 무드와 촬영 인원을 다시 확인해주세요.');
     }
-    const partner = base64ToPart(body.partnerFaceImageBase64);
-    if (!partner) return invalid('오른쪽 인물의 얼굴 사진을 올려주세요.');
-
-    isCouple = true;
     parts.push(
-      `Create one original wedding photograph of the two people described here. The two inputs provide facial identities. Use this scene direction for the composition, lighting, and pose: ${mood.direction}`,
-      'IMAGE 1 — LEFT PERSON. Use this identity on the viewer’s left. Match this person’s facial features, complexion, and distinguishing marks.',
-      face,
-      'IMAGE 2 — RIGHT PERSON. Use this identity on the viewer’s right. Match this person’s facial features, complexion, and distinguishing marks.',
-      partner,
-      'Keep the two identities distinct and the left and right assignments fixed. Keep the couple the only people in the frame. Take wardrobe, pose, and environment from the scene direction.',
+      `Create one original wedding photograph. Use this scene direction for the composition, lighting, wardrobe, and pose: ${mood.direction}`,
     );
+    isCouple = mood.people === 2;
+    if (isCouple) {
+      const partner = base64ToPart(body.partnerFaceImageBase64);
+      if (!partner) return invalid('오른쪽 인물의 얼굴 사진을 올려주세요.');
+      parts.push(
+        'IMAGE 1 — LEFT PERSON. Use this identity on the viewer’s left. Match this person’s facial features, complexion, and distinguishing marks.',
+        face,
+        'IMAGE 2 — RIGHT PERSON. Use this identity on the viewer’s right. Match this person’s facial features, complexion, and distinguishing marks.',
+        partner,
+        'Keep the two identities distinct and the left and right assignments fixed. Keep the couple the only people in the frame.',
+      );
+    } else {
+      parts.push('IMAGE 1 — SUBJECT IDENTITY. Match this person’s facial features, complexion, and distinguishing marks. Include only this person in the photograph.', face);
+      if (body.alternateFaceImageBase64) {
+        const alternate = base64ToPart(body.alternateFaceImageBase64);
+        if (!alternate) return invalid('추가 얼굴 사진을 읽을 수 없습니다.');
+        parts.push('IMAGE 2 — SECOND ANGLE of the same subject. Use it for facial structure in the target angle.', alternate);
+      }
+    }
   } else if (body.mode === 'studio') {
     const preset = WEDDING_SAMPLES.find(({ id }) => id === body.samplePresetId);
     if (body.samplePresetId !== undefined && !preset) return invalid('선택한 웨딩 샘플을 다시 골라주세요.');
@@ -186,9 +196,9 @@ async function handlePortraitRequest(body: GeneratePortraitRequest) {
       : MAKEUP_STYLES[body.makeup].instruction,
     RETOUCH_LEVELS[body.retouch].instruction,
     ...(isCouple ? ['Apply the skin-retouch and expression settings individually to both subjects. Interpret left and right in custom requests from the viewer’s perspective.'] : []),
-    `EXPRESSION: ${PORTRAIT_EXPRESSIONS[expression].instruction} Keep the head angle. Preserve the gaze unless the custom request explicitly changes it. Keep facial movement plausible and consistent with the reference subject.`,
+    `EXPRESSION: ${mood && expression === 'keep' ? 'Follow the expression in the scene direction. Where it is unspecified, use a relaxed expression.' : PORTRAIT_EXPRESSIONS[expression].instruction} Keep the head angle. Preserve the gaze unless the custom request explicitly changes it. Keep facial movement plausible and consistent with the reference subject.`,
   );
-  if (isCouple) {
+  if (isCouple || mood) {
     parts.push('Keep the impression of one real exposure: relaxed posture, individual expressions, subtle skin texture and asymmetry, natural highlights, cloth creases, believable hands, and soft grain. Keep retouching restrained and avoid glassy skin, over-whitened teeth, perfectly matching smiles, or a posed catalog look.');
   }
   if (editingPrompt) {

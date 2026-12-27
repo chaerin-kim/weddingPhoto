@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { BOARD_CATEGORIES, WEDDING_BOARD, type BoardAction, type BoardCategory, type BoardItem } from '@/lib/wedding-board';
+import { CANDID_STUDIO_MOODS } from '@/lib/wedding-samples';
 
 const FAVORITES_KEY = 'wedding-archive:saved';
 const FAVORITES_CHANGED = 'wedding-archive:saved-change';
@@ -125,6 +126,29 @@ export function WeddingBoard({ onCreate, isGenerating }: { onCreate: (action: Bo
           </div>
         </div>
       </div>
+
+      <details className="mb-5 rounded-2xl border border-archive-line bg-archive-paper px-4 py-3">
+        <summary className={`w-fit cursor-pointer text-sm font-semibold text-archive-ink ${focusRing}`}>자연스러운 웨딩 스냅 무드</summary>
+        <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-3">
+          {CANDID_STUDIO_MOODS.map((mood) => (
+            <button
+              key={mood.id}
+              type="button"
+              disabled={isGenerating}
+              onClick={() => onCreate({ kind: 'mood', id: mood.id, people: mood.people })}
+              className={`rounded-xl border border-archive-line px-3 py-3 text-left hover:border-archive-sky hover:bg-archive-frost disabled:opacity-50 ${focusRing}`}
+            >
+              <span className="mb-1.5 flex flex-wrap items-center justify-between gap-1 text-xs text-archive-muted">
+                {mood.people === 1 ? '1인 화보' : '커플 화보'}
+                <span aria-hidden="true" className="flex gap-0.5">
+                  {mood.palette.map((color) => <span key={color} className="h-3 w-3 rounded-full" style={{ backgroundColor: color }} />)}
+                </span>
+              </span>
+              <span className="block break-keep text-sm font-semibold leading-snug text-archive-ink">{mood.label}</span>
+            </button>
+          ))}
+        </div>
+      </details>
 
       {saveError && <p role="alert" className="mb-3 text-sm text-wine-800">브라우저 저장 공간을 사용할 수 없습니다.</p>}
       {items.length ? (

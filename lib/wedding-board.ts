@@ -13,7 +13,7 @@ export type BoardCategory = (typeof BOARD_CATEGORIES)[number]['id'];
 
 export type BoardAction =
   | { kind: 'sample'; id: string; people: PortraitSubjectCount }
-  | { kind: 'mood'; id: string; prompt: string };
+  | { kind: 'mood'; id: string; people?: PortraitSubjectCount; prompt?: string };
 
 export type BoardItem = {
   id: string;

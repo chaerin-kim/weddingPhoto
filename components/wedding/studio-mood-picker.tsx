@@ -1,17 +1,18 @@
-import { COUPLE_STUDIO_MOODS, COUPLE_STUDIO_REFERENCES } from '@/lib/wedding-samples';
+import { STUDIO_MOODS, COUPLE_STUDIO_REFERENCES } from '@/lib/wedding-samples';
+import type { PortraitSubjectCount } from '@/types/wedding';
 
-export function StudioMoodPicker({ value, onChange }: { value: string | null; onChange: (id: string) => void }) {
+export function StudioMoodPicker({ people, value, onChange }: { people: PortraitSubjectCount; value: string | null; onChange: (id: string) => void }) {
   return (
     <div className="space-y-3">
-      <p className="text-sm leading-relaxed text-stone-600">실제 촬영 컷에서 고른 빛과 구도를 적용해요. 무드를 고르면 두 사람의 얼굴 사진만 올려도 됩니다.</p>
-      <div role="radiogroup" aria-label="커플 촬영 무드" className="grid grid-cols-2 gap-2.5">
-        {COUPLE_STUDIO_MOODS.map((mood) => {
+      <p className="text-sm leading-relaxed text-stone-600">무드를 고르고 촬영에 사용할 얼굴 사진을 올려주세요.</p>
+      <div role="radiogroup" aria-label={people === 2 ? '커플 촬영 무드' : '1인 촬영 무드'} className="grid grid-cols-2 gap-2.5">
+        {STUDIO_MOODS.filter((mood) => mood.people === people).map((mood) => {
           const selected = value === mood.id;
           const source = COUPLE_STUDIO_REFERENCES.find(({ id }) => id === mood.referenceId);
           return (
             <div key={mood.id} className={`flex min-w-0 flex-col overflow-hidden rounded-xl border transition-colors ${selected ? 'border-archive-sage bg-archive-leaf' : 'border-archive-line bg-white hover:border-archive-sage'}`}>
               <label className="relative block min-h-28 flex-1 cursor-pointer rounded-t-xl px-3 py-3 focus-within:outline focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-archive-rose-ink sm:px-4">
-                <input type="radio" name="couple-studio-mood" value={mood.id} checked={selected} onChange={() => onChange(mood.id)} className="sr-only" />
+                <input type="radio" name="studio-mood" value={mood.id} checked={selected} onChange={() => onChange(mood.id)} className="sr-only" />
                 <span className="mb-2 flex flex-wrap items-center justify-between gap-1.5 text-xs text-stone-600">
                   <span>{mood.formatLabel}</span>
                   <span aria-hidden="true" className="flex -space-x-0.5">
