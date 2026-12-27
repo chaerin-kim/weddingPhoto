@@ -2,9 +2,10 @@
 
 import Image from 'next/image';
 import { useId, useRef } from 'react';
-import { WEDDING_PORTFOLIOS, WEDDING_SAMPLES } from '@/lib/wedding-samples';
+import { WEDDING_SAMPLES } from '@/lib/wedding-samples';
 import type { PortraitSubjectCount } from '@/types/wedding';
 import { UploadCard } from './upload-card';
+import { StudioReferencePanel } from './studio-reference-panel';
 
 interface WeddingSamplePickerProps {
   mode: 'gallery' | 'upload';
@@ -66,6 +67,7 @@ export function WeddingSamplePicker({
 
       {mode === 'gallery' ? (
         <>
+          {subjectCount === 2 && <StudioReferencePanel couple />}
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm text-stone-700">AI 스타일 컷 {samples.length}장 중 한 장을 골라주세요.</p>
             <div className="flex shrink-0 gap-1.5">
@@ -104,20 +106,7 @@ export function WeddingSamplePicker({
               </div>
             </details>
           )}
-          <details className="border-t border-stone-200 pt-3 text-sm text-stone-600">
-            <summary className="cursor-pointer font-medium text-stone-800">실제 웨딩 스튜디오 포트폴리오</summary>
-            <p className="mt-2 text-xs leading-relaxed">스튜디오별 원본 화보를 새 탭에서 볼 수 있어요.</p>
-            <ul className="mt-2 grid gap-1.5 sm:grid-cols-3">
-              {WEDDING_PORTFOLIOS.map(({ studio, url, description }) => (
-                <li key={studio}>
-                  <a href={url} target="_blank" rel="noreferrer" className="block rounded-lg border border-stone-200 px-3 py-2 hover:border-wine-300 focus-visible:outline-wine-700">
-                    <span className="block font-medium text-wine-800">{studio} <span aria-hidden="true">↗</span></span>
-                    <span className="text-xs">{description}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </details>
+          {subjectCount === 1 && <StudioReferencePanel couple={false} />}
         </>
       ) : (
         <UploadCard
