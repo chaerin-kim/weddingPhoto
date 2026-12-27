@@ -3,14 +3,9 @@
 @tailwind utilities;
 
 body {
-  @apply bg-ivory text-stone-900 antialiased;
-  background-image: radial-gradient(
-      ellipse 80% 50% at 50% -10%,
-      rgba(132, 0, 22, 0.06),
-      transparent
-    );
+  @apply bg-archive-cream text-archive-ink antialiased;
 }
 
 ::selection {
-  @apply bg-wine-700 text-ivory;
+  @apply bg-archive-blush text-archive-ink;
 }

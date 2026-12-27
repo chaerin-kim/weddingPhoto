@@ -9,6 +9,24 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        archive: {
+          cream: '#fff7e6',
+          paper: '#fffcf7',
+          ink: '#2d3a47',
+          muted: '#55636f',
+          line: '#ded9d1',
+          rose: '#b46a72',
+          'rose-ink': '#793d4b',
+          blush: '#f7c8d3',
+          petal: '#fbedf1',
+          sage: '#a8b58a',
+          leaf: '#eef1e5',
+          sky: '#a9b7c6',
+          powder: '#c9e1f0',
+          frost: '#edf3f7',
+          lavender: '#d8cae8',
+          lilac: '#f1edf7',
+        },
         wine: {
           50: '#fdf2f3',
           100: '#f8dde1',

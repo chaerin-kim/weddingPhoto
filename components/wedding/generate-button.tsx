@@ -19,7 +19,7 @@ export function GenerateButton({
     <button
       onClick={onClick}
       disabled={isLoading || disabled}
-      className="w-full rounded-sm bg-black py-4 text-sm font-semibold uppercase tracking-[0.25em] text-white transition-colors hover:bg-wine-800 disabled:bg-stone-300 disabled:cursor-not-allowed"
+      className="w-full rounded-sm bg-archive-ink py-4 text-sm font-semibold uppercase tracking-[0.25em] text-white transition-colors hover:bg-archive-rose-ink focus-visible:outline-archive-rose-ink disabled:bg-stone-300 disabled:cursor-not-allowed"
       type="button"
     >
       {isLoading ? (

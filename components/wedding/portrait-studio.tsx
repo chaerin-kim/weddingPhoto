@@ -22,8 +22,8 @@ interface PortraitStudioProps {
 export type PortraitStudioHandle = { startFromBoard: (action: BoardAction) => void };
 
 function choiceClass(selected: boolean) {
-  return `rounded-lg border px-2.5 py-2.5 text-sm focus-visible:outline-wine-700 ${
-    selected ? 'border-[#806b54] bg-[#f1eadf] font-semibold text-[#45392e]' : 'border-[#e0d9cb] text-stone-700 hover:bg-[#f8f4ec]'
+  return `rounded-lg border px-2.5 py-2.5 text-sm focus-visible:outline-archive-rose-ink ${
+    selected ? 'border-archive-sky bg-archive-frost font-semibold text-archive-ink' : 'border-archive-line text-stone-700 hover:bg-archive-frost'
   }`;
 }
 
@@ -134,8 +134,8 @@ export function PortraitStudio({ ref, isGenerating, onGeneratingChange, onError,
   }
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-[#e2dacd] bg-[#fffefa] shadow-[0_14px_32px_-28px_#54403355]">
-      <div className="border-b border-[#e7dfd2] bg-[#fcf8f0] px-5 py-6 sm:px-8">
+    <section className="overflow-hidden rounded-2xl border border-archive-line bg-archive-paper shadow-[0_14px_32px_-28px_#2d3a4755]">
+      <div className="border-b border-archive-line bg-archive-cream px-5 py-6 sm:px-8">
         <h2 id="portrait-studio-heading" tabIndex={-1} className="font-display text-2xl font-semibold text-stone-900">웨딩 화보 스튜디오</h2>
         <p className="mt-2 text-sm leading-relaxed text-stone-600">촬영 무드나 참고 사진을 골라 화보를 만들고, 원하는 표정과 메이크업을 더해보세요.</p>
       </div>
@@ -162,7 +162,7 @@ export function PortraitStudio({ ref, isGenerating, onGeneratingChange, onError,
           />
         )}
         {isCouple ? (
-          <div className="space-y-3 rounded-xl border border-[#e7dfd2] bg-[#faf6ee] p-4">
+          <div className="space-y-3 rounded-xl border border-archive-line bg-archive-lilac/65 p-4">
             <p className="text-sm text-stone-700">완성 사진을 바라볼 때의 왼쪽과 오른쪽을 기준으로, 한 사람씩 나온 사진을 올려주세요.</p>
             <div className="grid gap-4 sm:grid-cols-2">
               <UploadCard bare title="왼쪽 인물 사진" description="" imagePreview={face} onImageChange={setFace} onImageRemove={() => setFace(null)} />
@@ -200,7 +200,7 @@ export function PortraitStudio({ ref, isGenerating, onGeneratingChange, onError,
               value={editingPrompt}
               onChange={(event) => setEditingPrompt(event.currentTarget.value)}
               placeholder={isCouple ? '예: 두 사람 모두 살짝 웃고, 오른쪽 인물은 카메라를 바라봐 줘' : isStudio ? '예: 입꼬리만 살짝 올리고, 조명은 따뜻하게' : '예: 치아가 보이지 않게 살짝 웃고, 시선은 카메라 쪽으로'}
-              className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-base text-stone-800 focus:border-wine-500 focus:outline-wine-700 sm:text-sm"
+              className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-base text-stone-800 focus:border-archive-rose focus:outline-archive-rose-ink sm:text-sm"
             />
           </div>
         </div>

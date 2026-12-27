@@ -240,13 +240,13 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8f5ef]">
-      <header className="sticky top-0 z-30 border-b border-[#e7ded3] bg-[#f8f5ef]/95 px-4 backdrop-blur sm:px-7 lg:px-10">
+    <div className="min-h-screen bg-archive-paper">
+      <header className="sticky top-0 z-30 border-b border-archive-line bg-archive-cream/95 px-4 backdrop-blur sm:px-7 lg:px-10">
         <div className="mx-auto flex min-h-16 max-w-[1440px] items-center justify-between gap-2">
-          <button type="button" onClick={showBoard} className="shrink-0 font-display text-lg font-semibold tracking-tight text-[#46312d] focus-visible:outline-[#82595c] sm:text-xl">웨딩 아카이브</button>
+          <button type="button" onClick={showBoard} className="shrink-0 font-display text-lg font-semibold tracking-tight text-archive-ink focus-visible:outline-archive-rose-ink sm:text-xl">웨딩 아카이브</button>
           <nav aria-label="앱 화면" className="flex flex-wrap justify-end gap-1.5 sm:gap-2">
-            <button type="button" aria-current={activeView === 'board' ? 'page' : undefined} onClick={showBoard} className={`rounded-full px-3 py-2 text-xs font-semibold text-[#61473e] focus-visible:outline-[#82595c] sm:text-sm ${activeView === 'board' ? 'bg-[#eee3d8]' : 'hover:bg-[#eee3d8]'}`}>무드보드</button>
-            <button type="button" aria-current={activeView === 'studio' ? 'page' : undefined} onClick={() => showStudio()} className="rounded-full bg-[#774b47] px-3 py-2 text-xs font-semibold text-white hover:bg-[#633a39] focus-visible:outline-[#82595c] sm:px-4 sm:text-sm">화보 만들기</button>
+            <button type="button" aria-current={activeView === 'board' ? 'page' : undefined} onClick={showBoard} className={`rounded-full px-3 py-2 text-xs font-semibold text-archive-ink focus-visible:outline-archive-rose-ink sm:text-sm ${activeView === 'board' ? 'bg-archive-frost ring-1 ring-inset ring-archive-sky' : 'hover:bg-archive-frost'}`}>무드보드</button>
+            <button type="button" aria-current={activeView === 'studio' ? 'page' : undefined} onClick={() => showStudio()} className="rounded-full bg-archive-ink px-3 py-2 text-xs font-semibold text-white hover:bg-archive-rose-ink focus-visible:outline-archive-rose-ink sm:px-4 sm:text-sm">화보 만들기</button>
           </nav>
         </div>
       </header>
@@ -257,12 +257,12 @@ export default function HomePage() {
       <main hidden={activeView !== 'studio'} className="px-4 py-5 sm:px-8 sm:py-8">
         <div className="mx-auto max-w-3xl space-y-5">
           {/* Mode Tabs */}
-          <div role="group" aria-label="편집 모드" className="grid grid-cols-2 gap-1.5 rounded-xl border border-[#ded4c4] bg-[#fcf9f3] p-1.5 sm:flex">
+          <div role="group" aria-label="편집 모드" className="grid grid-cols-2 gap-1.5 rounded-xl border border-archive-line bg-archive-cream/50 p-1.5 sm:flex">
             <button
               type="button"
               aria-pressed={uiMode === 'studio'}
               onClick={() => setUiMode('studio')}
-              className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-medium ${uiMode === 'studio' ? 'bg-[#45392e] text-white' : 'text-stone-600 hover:bg-[#f0e8da]'}`}
+              className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-medium ${uiMode === 'studio' ? 'bg-archive-ink text-white' : 'text-archive-muted hover:bg-archive-frost'}`}
             >
               화보 스튜디오
             </button>
@@ -271,7 +271,7 @@ export default function HomePage() {
               aria-pressed={uiMode === 'pin'}
               onClick={() => setUiMode('pin')}
               className={`flex-1 rounded-sm px-4 py-2.5 text-sm font-medium transition-colors ${
-                uiMode === 'pin' ? 'bg-[#45392e] text-white' : 'text-stone-600 hover:bg-[#f0e8da]'
+                uiMode === 'pin' ? 'bg-archive-ink text-white' : 'text-archive-muted hover:bg-archive-frost'
               }`}
             >
               핀 코멘트 모드
@@ -281,7 +281,7 @@ export default function HomePage() {
               aria-pressed={uiMode === 'simple'}
               onClick={() => setUiMode('simple')}
               className={`flex-1 rounded-sm px-4 py-2.5 text-sm font-medium transition-colors ${
-                uiMode === 'simple' ? 'bg-[#45392e] text-white' : 'text-stone-600 hover:bg-[#f0e8da]'
+                uiMode === 'simple' ? 'bg-archive-ink text-white' : 'text-archive-muted hover:bg-archive-frost'
               }`}
             >
               간단 모드
@@ -293,7 +293,7 @@ export default function HomePage() {
                 setUiMode('demo');
               }}
               aria-pressed={uiMode === 'demo'}
-              className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-medium ${uiMode === 'demo' ? 'bg-[#45392e] text-white' : 'text-stone-600 hover:bg-[#f0e8da]'}`}
+              className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-medium ${uiMode === 'demo' ? 'bg-archive-ink text-white' : 'text-archive-muted hover:bg-archive-frost'}`}
             >
               색조 연습
             </button>
@@ -437,8 +437,8 @@ export default function HomePage() {
         </div>
       </main>
 
-      <footer className="border-t border-[#ded4c4] bg-[#eee5d6] px-4 py-7 text-center">
-        <p className="text-xs text-[#62503d]">
+      <footer className="border-t border-archive-line bg-archive-cream px-4 py-7 text-center">
+        <p className="text-xs text-archive-muted">
           업로드된 사진은 화보 생성에만 사용됩니다
         </p>
       </footer>
