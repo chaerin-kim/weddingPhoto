@@ -18,11 +18,12 @@ const secondaryButton = 'rounded-lg border border-stone-300 px-3 py-2 text-sm fo
 export function ResultPanel({ history, error, onContinueEdit, isGenerating, demo }: ResultPanelProps) {
   const { selected, versions, previous, next, select } = history;
   if (!selected && !error) return null;
+  const output = selected ? `data:${selected.mimeType};base64,${selected.base64}` : '';
 
   return (
     <section className="space-y-5 rounded-2xl border border-stone-200 bg-white p-5 shadow-card sm:p-8">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-display text-2xl font-semibold text-stone-900">{demo ? '색조 연습 결과' : '웨딩 화보 결과'}</h2>
+        <h2 className="font-display text-2xl font-semibold text-stone-900">{demo ? '색조 연습 결과' : selected?.moodLabel || '웨딩 화보 결과'}</h2>
         {selected && <p aria-live="polite" className="text-sm font-medium text-wine-700">버전 {selected.id}</p>}
       </div>
 
@@ -30,7 +31,13 @@ export function ResultPanel({ history, error, onContinueEdit, isGenerating, demo
 
       {selected && (
         <>
-          <PhotoComparison key={selected.id} before={selected.source} sourceLabel={selected.sourceLabel} after={`data:${selected.mimeType};base64,${selected.base64}`} />
+          {selected.source ? (
+            <PhotoComparison key={selected.id} before={selected.source} sourceLabel={selected.sourceLabel} after={output} />
+          ) : (
+            <div className="grid place-items-center rounded-xl bg-[#f1eee6] p-2 sm:p-4">
+              <Image unoptimized src={output} alt={`${selected.moodLabel || '웨딩'} 커플 화보 결과`} width={1024} height={1536} className="h-auto max-h-[70svh] w-auto max-w-full rounded-lg object-contain" />
+            </div>
+          )}
 
           {selected.identityReference && (
             <details className="rounded-lg border border-stone-200 px-4 py-3">

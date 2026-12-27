@@ -3,8 +3,9 @@
 import { useState } from 'react';
 
 export interface PhotoResult {
-  source: string;
+  source: string | null;
   sourceLabel?: string;
+  moodLabel?: string;
   identityReference?: string;
   partnerIdentityReference?: string;
   base64: string;

@@ -4,11 +4,11 @@ import { useState } from 'react';
 import { loadImage } from '@/lib/composite';
 import { closestPortraitRatio, MAKEUP_STYLES, PORTRAIT_EXPRESSIONS, PORTRAIT_PROMPT_LIMIT, RETOUCH_LEVELS } from '@/lib/portrait';
 import type { PhotoResult } from '@/lib/use-edit-history';
-import { WEDDING_SAMPLES } from '@/lib/wedding-samples';
+import { COUPLE_STUDIO_MOODS, WEDDING_SAMPLES } from '@/lib/wedding-samples';
 import type { GeneratePortraitRequest, GenerateWeddingResponse, MakeupStyle, PortraitExpression, PortraitSubjectCount, RetouchLevel } from '@/types/wedding';
 import { GenerateButton } from './generate-button';
 import { UploadCard } from './upload-card';
-import { WeddingSamplePicker } from './wedding-sample-picker';
+import { WeddingSamplePicker, type WeddingSampleMode } from './wedding-sample-picker';
 
 interface PortraitStudioProps {
   isGenerating: boolean;
@@ -19,14 +19,15 @@ interface PortraitStudioProps {
 
 function choiceClass(selected: boolean) {
   return `rounded-lg border px-2.5 py-2.5 text-sm focus-visible:outline-wine-700 ${
-    selected ? 'border-wine-700 bg-wine-50 font-semibold text-wine-800' : 'border-stone-200 text-stone-700 hover:bg-stone-50'
+    selected ? 'border-[#806b54] bg-[#f1eadf] font-semibold text-[#45392e]' : 'border-[#e0d9cb] text-stone-700 hover:bg-[#f8f4ec]'
   }`;
 }
 
 export function PortraitStudio({ isGenerating, onGeneratingChange, onError, onResult }: PortraitStudioProps) {
   const [mode, setMode] = useState<'studio' | 'retouch'>('studio');
-  const [sampleMode, setSampleMode] = useState<'gallery' | 'upload'>('gallery');
-  const [subjectCount, setSubjectCount] = useState<PortraitSubjectCount>(1);
+  const [sampleModes, setSampleModes] = useState<Record<PortraitSubjectCount, WeddingSampleMode>>({ 1: 'gallery', 2: 'mood' });
+  const [subjectCount, setSubjectCount] = useState<PortraitSubjectCount>(2);
+  const [moodId, setMoodId] = useState<string | null>(null);
   const [sampleIds, setSampleIds] = useState<Partial<Record<PortraitSubjectCount, string>>>({});
   const [uploadedSamples, setUploadedSamples] = useState<Partial<Record<PortraitSubjectCount, string | null>>>({});
   const [face, setFace] = useState<string | null>(null);
@@ -38,14 +39,19 @@ export function PortraitStudio({ isGenerating, onGeneratingChange, onError, onRe
   const [editingPrompt, setEditingPrompt] = useState('');
   const isStudio = mode === 'studio';
   const isCouple = isStudio && subjectCount === 2;
+  const sampleMode = sampleModes[subjectCount];
   const sampleId = sampleIds[subjectCount] ?? null;
   const uploadedSample = uploadedSamples[subjectCount] ?? null;
   const sample = sampleMode === 'gallery' ? WEDDING_SAMPLES.find(({ id }) => id === sampleId) : undefined;
-  const source = isStudio ? (sampleMode === 'gallery' ? sample?.imageUrl : uploadedSample) : face;
+  const mood = isCouple && sampleMode === 'mood' ? COUPLE_STUDIO_MOODS.find(({ id }) => id === moodId) : undefined;
+  const studioSample = mood ? { studioMoodId: mood.id }
+    : sample ? { samplePresetId: sample.id }
+      : sampleMode === 'upload' && uploadedSample ? { sampleImageBase64: uploadedSample } : null;
+  const source = isStudio ? (sampleMode === 'upload' ? uploadedSample : sample?.imageUrl ?? null) : face;
   const hasEdits = makeup !== 'none' || retouch !== 'none' || expression !== 'keep' || Boolean(editingPrompt.trim());
-  const canGenerate = Boolean(face && source && (!isCouple || partnerFace) && (isStudio || hasEdits));
-  const disabledReason = !source && isStudio
-    ? '웨딩 샘플을 고르거나 업로드해주세요.'
+  const canGenerate = Boolean(face && (!isCouple || partnerFace) && (isStudio ? studioSample : hasEdits));
+  const disabledReason = !studioSample && isStudio
+    ? (sampleMode === 'mood' ? '커플 촬영 무드를 골라주세요.' : '웨딩 샘플을 고르거나 업로드해주세요.')
     : isCouple && (!face || !partnerFace)
       ? '샘플 속 왼쪽과 오른쪽에 사용할 얼굴 사진을 각각 올려주세요.'
       : !face
@@ -53,30 +59,30 @@ export function PortraitStudio({ isGenerating, onGeneratingChange, onError, onRe
         : '표정, 메이크업, 피부 보정 또는 추가 요청을 하나 이상 지정해주세요.';
 
   async function generate() {
-    if (!canGenerate || !face || !source || isGenerating) return;
+    if (!canGenerate || !face || isGenerating) return;
     onError(null);
     onGeneratingChange(true);
 
     try {
-      const image = await loadImage(source);
+      const image = mood ? null : await loadImage(source ?? face);
       const shared = {
         faceImageBase64: face,
         makeup,
         retouch,
         expression,
         editingPrompt: editingPrompt.trim() || undefined,
-        aspectRatio: closestPortraitRatio(image.naturalWidth, image.naturalHeight),
+        aspectRatio: mood?.aspectRatio ?? (image ? closestPortraitRatio(image.naturalWidth, image.naturalHeight) : '2:3' as const),
       };
-      const request: GeneratePortraitRequest = isStudio
+      const request: GeneratePortraitRequest = isStudio && studioSample
         ? {
           ...shared,
           mode,
           subjectCount,
-          ...(sample ? { samplePresetId: sample.id } : { sampleImageBase64: source }),
+          ...studioSample,
           alternateFaceImageBase64: isCouple ? undefined : alternate ?? undefined,
           partnerFaceImageBase64: isCouple ? partnerFace ?? undefined : undefined,
         }
-        : { ...shared, mode };
+        : { ...shared, mode: 'retouch' };
       const response = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -90,7 +96,8 @@ export function PortraitStudio({ isGenerating, onGeneratingChange, onError, onRe
 
       onResult({
         source,
-        sourceLabel: isStudio ? '웨딩 샘플' : undefined,
+        sourceLabel: isStudio && source ? '웨딩 샘플' : undefined,
+        moodLabel: mood?.label,
         identityReference: isStudio ? face : undefined,
         partnerIdentityReference: isCouple ? partnerFace ?? undefined : undefined,
         base64: data.imageBase64,
@@ -104,10 +111,10 @@ export function PortraitStudio({ isGenerating, onGeneratingChange, onError, onRe
   }
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-wine-200/70 bg-white shadow-card">
-      <div className="border-b border-wine-100 bg-gradient-to-br from-wine-50 to-white px-5 py-6 sm:px-8">
+    <section className="overflow-hidden rounded-2xl border border-[#e2dacd] bg-[#fffefa] shadow-[0_14px_32px_-28px_#54403355]">
+      <div className="border-b border-[#e7dfd2] bg-[#fcf8f0] px-5 py-6 sm:px-8">
         <h2 className="font-display text-2xl font-semibold text-stone-900">웨딩 화보 스튜디오</h2>
-        <p className="mt-2 text-sm leading-relaxed text-stone-600">원하는 샘플의 구도로 화보를 만들거나, 내 사진에 메이크업과 피부 보정을 적용해보세요.</p>
+        <p className="mt-2 text-sm leading-relaxed text-stone-600">촬영 무드나 참고 사진을 골라 화보를 만들고, 원하는 표정과 메이크업을 더해보세요.</p>
       </div>
 
       <fieldset disabled={isGenerating} className="min-w-0 space-y-6 p-5 sm:p-8">
@@ -120,18 +127,20 @@ export function PortraitStudio({ isGenerating, onGeneratingChange, onError, onRe
         {isStudio && (
           <WeddingSamplePicker
             mode={sampleMode}
-            onModeChange={setSampleMode}
+            onModeChange={(value) => setSampleModes((current) => ({ ...current, [subjectCount]: value }))}
             subjectCount={subjectCount}
             onSubjectCountChange={setSubjectCount}
             selectedId={sampleId}
             onSelect={(id) => setSampleIds((current) => ({ ...current, [subjectCount]: id }))}
             uploadedImage={uploadedSample}
             onUpload={(image) => setUploadedSamples((current) => ({ ...current, [subjectCount]: image }))}
+            moodId={moodId}
+            onMoodChange={setMoodId}
           />
         )}
         {isCouple ? (
-          <div className="space-y-3 rounded-xl border border-stone-200 bg-stone-50/50 p-4">
-            <p className="text-sm text-stone-700">내가 샘플 사진을 바라볼 때의 왼쪽과 오른쪽을 기준으로, 한 사람씩 나온 사진을 올려주세요.</p>
+          <div className="space-y-3 rounded-xl border border-[#e7dfd2] bg-[#faf6ee] p-4">
+            <p className="text-sm text-stone-700">완성 사진을 바라볼 때의 왼쪽과 오른쪽을 기준으로, 한 사람씩 나온 사진을 올려주세요.</p>
             <div className="grid gap-4 sm:grid-cols-2">
               <UploadCard bare title="왼쪽 인물 사진" description="" imagePreview={face} onImageChange={setFace} onImageRemove={() => setFace(null)} />
               <UploadCard bare title="오른쪽 인물 사진" description="" imagePreview={partnerFace} onImageChange={setPartnerFace} onImageRemove={() => setPartnerFace(null)} />
@@ -193,7 +202,7 @@ export function PortraitStudio({ isGenerating, onGeneratingChange, onError, onRe
           <p className="text-xs text-stone-600">얼굴형과 이목구비는 유지하도록 요청하고, 피부 톤과 질감을 다듬어요.</p>
         </div>
 
-        <GenerateButton onClick={generate} isLoading={isGenerating} disabled={!canGenerate} label={isStudio ? '샘플 구도로 화보 만들기' : '메이크업·보정 적용하기'} loadingLabel="사진을 만드는 중…" />
+        <GenerateButton onClick={generate} isLoading={isGenerating} disabled={!canGenerate} label={isStudio ? (sampleMode === 'mood' ? '이 무드로 커플 화보 만들기' : '샘플 구도로 화보 만들기') : '메이크업·보정 적용하기'} loadingLabel="사진을 만드는 중…" />
         {!canGenerate && <p className="text-center text-sm text-stone-600">{disabledReason}</p>}
       </fieldset>
     </section>

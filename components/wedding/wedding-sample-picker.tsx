@@ -6,9 +6,11 @@ import { WEDDING_SAMPLES } from '@/lib/wedding-samples';
 import type { PortraitSubjectCount } from '@/types/wedding';
 import { UploadCard } from './upload-card';
 import { StudioReferencePanel } from './studio-reference-panel';
+import { StudioMoodPicker } from './studio-mood-picker';
 
+export type WeddingSampleMode = 'mood' | 'gallery' | 'upload';
 interface WeddingSamplePickerProps {
-  mode: 'gallery' | 'upload';
+  mode: WeddingSampleMode;
   onModeChange: (mode: WeddingSamplePickerProps['mode']) => void;
   selectedId: string | null;
   onSelect: (id: string) => void;
@@ -16,15 +18,20 @@ interface WeddingSamplePickerProps {
   onUpload: (dataUrl: string | null) => void;
   subjectCount: PortraitSubjectCount;
   onSubjectCountChange: (count: PortraitSubjectCount) => void;
+  moodId: string | null;
+  onMoodChange: (id: string) => void;
 }
 
 export function WeddingSamplePicker({
-  mode, onModeChange, selectedId, onSelect, uploadedImage, onUpload, subjectCount, onSubjectCountChange,
+  mode, onModeChange, selectedId, onSelect, uploadedImage, onUpload, subjectCount, onSubjectCountChange, moodId, onMoodChange,
 }: WeddingSamplePickerProps) {
   const samples = WEDDING_SAMPLES.filter(({ people }) => people === subjectCount);
   const selected = samples.find(({ id }) => id === selectedId);
   const gallery = useRef<HTMLDivElement>(null);
   const galleryId = useId();
+  const sourceOptions: [WeddingSampleMode, string][] = subjectCount === 2
+    ? [['mood', '스튜디오 무드'], ['gallery', 'AI 예시'], ['upload', '직접 올리기']]
+    : [['gallery', '추천 샘플'], ['upload', '직접 올리기']];
 
   function moveGallery(direction: -1 | 1) {
     const strip = gallery.current;
@@ -35,20 +42,25 @@ export function WeddingSamplePicker({
 
   return (
     <section className="space-y-3" aria-labelledby="wedding-sample-heading">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="wedding-sample-heading" className="font-display text-lg font-semibold text-stone-900">웨딩 샘플</h3>
-        <div role="group" aria-label="샘플 가져오기" className="flex gap-0.5 rounded-lg border border-stone-200 bg-stone-50 p-0.5">
-          {([
-            ['gallery', '추천 샘플'],
-            ['upload', '직접 올리기'],
-          ] as const).map(([value, label]) => (
+      <div role="group" aria-label="촬영 인원" className="grid grid-cols-2 gap-2">
+        {([[1, '1인 화보'], [2, '커플 화보']] as const).map(([count, label]) => (
+          <button key={count} type="button" aria-pressed={subjectCount === count} onClick={() => onSubjectCountChange(count)} className={`rounded-lg border px-3 py-2.5 text-sm font-medium focus-visible:outline-[#68523c] ${subjectCount === count ? 'border-[#45392e] bg-[#45392e] text-white' : 'border-[#ded6c7] text-stone-700 hover:bg-[#f6f1e8]'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <h3 id="wedding-sample-heading" className="font-display text-xl font-semibold text-[#30261d]">{mode === 'mood' ? '촬영 무드' : '웨딩 샘플'}</h3>
+        <div role="group" aria-label="샘플 가져오기" className="flex flex-wrap gap-0.5 rounded-lg border border-[#e0d9cb] bg-[#f5f1e9] p-0.5">
+          {sourceOptions.map(([value, label]) => (
             <button
               key={value}
               type="button"
               aria-pressed={mode === value}
               onClick={() => onModeChange(value)}
-              className={`rounded-md px-3 py-2 text-xs font-medium focus-visible:outline-wine-700 ${
-                mode === value ? 'bg-white text-wine-800 shadow-sm' : 'text-stone-600 hover:text-stone-900'
+              className={`rounded-md px-2.5 py-2 text-xs font-medium focus-visible:outline-[#68523c] ${
+                mode === value ? 'bg-white text-[#45392e] shadow-sm' : 'text-stone-600 hover:text-stone-900'
               }`}
             >
               {label}
@@ -57,15 +69,12 @@ export function WeddingSamplePicker({
         </div>
       </div>
 
-      <div role="group" aria-label="촬영 인원" className="grid grid-cols-2 gap-2">
-        {([[1, '1인 화보'], [2, '커플 화보']] as const).map(([count, label]) => (
-          <button key={count} type="button" aria-pressed={subjectCount === count} onClick={() => onSubjectCountChange(count)} className={`rounded-lg border px-3 py-2.5 text-sm font-medium focus-visible:outline-wine-700 ${subjectCount === count ? 'border-wine-700 bg-wine-50 text-wine-800' : 'border-stone-200 text-stone-700 hover:bg-stone-50'}`}>
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {mode === 'gallery' ? (
+      {mode === 'mood' ? (
+        <>
+          <StudioMoodPicker value={moodId} onChange={onMoodChange} />
+          <StudioReferencePanel couple />
+        </>
+      ) : mode === 'gallery' ? (
         <>
           {subjectCount === 2 && <StudioReferencePanel couple />}
           <div className="flex items-center justify-between gap-3">

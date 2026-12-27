@@ -56,8 +56,9 @@ type PortraitOptions = {
 };
 
 type StudioSample =
-  | { samplePresetId: string; sampleImageBase64?: never }
-  | { samplePresetId?: never; sampleImageBase64: string };
+  | { samplePresetId: string; sampleImageBase64?: never; studioMoodId?: never }
+  | { samplePresetId?: never; sampleImageBase64: string; studioMoodId?: never }
+  | { samplePresetId?: never; sampleImageBase64?: never; studioMoodId: string };
 
 export type GeneratePortraitRequest = PortraitOptions & (
   | ({

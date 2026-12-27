@@ -215,43 +215,31 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-ivory">
-      {/* Accent strip */}
-      <div className="h-1.5 w-full bg-wine-700" />
-
-      {/* Header — full-bleed black band */}
-      <header className="bg-black px-4 py-12 text-center sm:py-16">
-        <div className="mx-auto max-w-2xl">
-          <p className="mb-4 font-display text-xs font-medium uppercase tracking-[0.4em] text-wine-400">
-            AI Wedding Studio
-          </p>
-          <h1 className="mb-5 font-display text-4xl font-semibold leading-tight text-ivory sm:text-5xl">
-            촬영 없이 만드는
-            <br />
-            웨딩 화보
-          </h1>
-          <div className="mb-5 flex items-center justify-center gap-3">
-            <span className="h-px w-12 bg-white/15" />
-            <HeartIcon className="h-3.5 w-3.5 text-wine-500" />
-            <span className="h-px w-12 bg-white/15" />
+    <div className="min-h-screen bg-[#f5f0e6]">
+      <header className="border-b border-[#d8cbb7] bg-gradient-to-br from-[#fbf8f1] via-[#f3ebdc] to-[#e5d8c3] px-5 sm:px-8">
+        <div className="mx-auto max-w-3xl pb-8 pt-7 sm:pb-11 sm:pt-9">
+          <p className="border-b border-[#cdbda5] pb-4 font-display text-sm text-[#62503d] sm:pb-5">Wedding Studio</p>
+          <div className="pt-5 sm:grid sm:grid-cols-[1.35fr_1fr] sm:items-end sm:gap-8 sm:pt-8">
+            <h1 className="font-display text-[2.3rem] font-semibold leading-[1.22] tracking-tight text-[#30261d] sm:text-[3.3rem]">
+              빛과 분위기를 담은<br />웨딩 화보
+            </h1>
+            <p className="mt-3 max-w-xs text-sm leading-relaxed text-[#645443] sm:mt-0 sm:pb-1 sm:text-base">
+              실제 웨딩 촬영에서 고른 구도와 조명을, 두 사람의 사진으로 만나보세요.
+            </p>
           </div>
-          <p className="text-base leading-relaxed text-white/50">
-            원하는 샘플을 골라 1인 또는 커플 화보를 만들고,
-            <br className="sm:hidden" /> 메이크업과 보정 스타일을 골라보세요.
-          </p>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="px-4 py-8 sm:py-12">
-        <div className="mx-auto max-w-2xl space-y-6">
+      <main className="px-4 py-5 sm:px-8 sm:py-8">
+        <div className="mx-auto max-w-3xl space-y-5">
           {/* Mode Tabs */}
-          <div role="group" aria-label="편집 모드" className="grid grid-cols-2 gap-1.5 rounded-xl border border-black/10 bg-white p-1.5 sm:flex">
+          <div role="group" aria-label="편집 모드" className="grid grid-cols-2 gap-1.5 rounded-xl border border-[#ded4c4] bg-[#fcf9f3] p-1.5 sm:flex">
             <button
               type="button"
               aria-pressed={uiMode === 'studio'}
               onClick={() => setUiMode('studio')}
-              className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-medium ${uiMode === 'studio' ? 'bg-wine-700 text-white' : 'text-stone-600 hover:text-black'}`}
+              className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-medium ${uiMode === 'studio' ? 'bg-[#45392e] text-white' : 'text-stone-600 hover:bg-[#f0e8da]'}`}
             >
               화보 스튜디오
             </button>
@@ -260,7 +248,7 @@ export default function HomePage() {
               aria-pressed={uiMode === 'pin'}
               onClick={() => setUiMode('pin')}
               className={`flex-1 rounded-sm px-4 py-2.5 text-sm font-medium transition-colors ${
-                uiMode === 'pin' ? 'bg-black text-white' : 'text-stone-500 hover:text-black'
+                uiMode === 'pin' ? 'bg-[#45392e] text-white' : 'text-stone-600 hover:bg-[#f0e8da]'
               }`}
             >
               핀 코멘트 모드
@@ -270,7 +258,7 @@ export default function HomePage() {
               aria-pressed={uiMode === 'simple'}
               onClick={() => setUiMode('simple')}
               className={`flex-1 rounded-sm px-4 py-2.5 text-sm font-medium transition-colors ${
-                uiMode === 'simple' ? 'bg-black text-white' : 'text-stone-500 hover:text-black'
+                uiMode === 'simple' ? 'bg-[#45392e] text-white' : 'text-stone-600 hover:bg-[#f0e8da]'
               }`}
             >
               간단 모드
@@ -282,7 +270,7 @@ export default function HomePage() {
                 setUiMode('demo');
               }}
               aria-pressed={uiMode === 'demo'}
-              className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-medium ${uiMode === 'demo' ? 'bg-wine-700 text-white' : 'text-stone-600 hover:bg-stone-50 hover:text-black'}`}
+              className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-medium ${uiMode === 'demo' ? 'bg-[#45392e] text-white' : 'text-stone-600 hover:bg-[#f0e8da]'}`}
             >
               색조 연습
             </button>
@@ -425,9 +413,8 @@ export default function HomePage() {
         </div>
       </main>
 
-      {/* Footer — full-bleed black band */}
-      <footer className="bg-black px-4 py-10 text-center">
-        <p className="font-display text-xs uppercase tracking-[0.3em] text-white/40">
+      <footer className="border-t border-[#ded4c4] bg-[#eee5d6] px-4 py-7 text-center">
+        <p className="text-xs text-[#62503d]">
           업로드된 사진은 화보 생성에만 사용됩니다
         </p>
       </footer>
@@ -437,17 +424,4 @@ export default function HomePage() {
 
 function scrollAfterRender(id: string) {
   requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
-}
-
-function HeartIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      className={className}
-    >
-      <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z" />
-    </svg>
-  );
 }
